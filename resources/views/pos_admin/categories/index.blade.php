@@ -5,6 +5,9 @@
 @section('page-title', 'Categories')
 @section('page-description', 'Keep product groups clean and easy to scan.')
 @section('page-actions')
+  <a href="{{ route('pos.admin.categories.import') }}" class="btn btn-outline-primary btn-sm">
+    <i class="bi bi-upload"></i> Import Categories
+  </a>
   <a href="{{ route('pos.admin.categories.create') }}" class="btn btn-primary btn-sm">
     <i class="fas fa-tags"></i> Add Category
   </a>

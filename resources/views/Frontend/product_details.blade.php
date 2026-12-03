@@ -510,7 +510,7 @@
                         <div class="tab active-tab" id="description">
                             <div class="product-details__tab-content-inner">
                                 <div class="product-details__description-content">
-                                    <p class="product-details__description-text-1">{{ $product->contents ?: 'A freshly prepared ONJECASA product built for pickup, delivery, and bulk orders.' }}</p>
+                                    <p class="product-details__description-text-1">{{ $product->contents ?: 'An ONJECASA product ready for pickup, delivery, and bulk orders.' }}</p>
                                     @if(count($features))
                                         <div class="product-description__list">
                                             <ul class="list-unstyled">

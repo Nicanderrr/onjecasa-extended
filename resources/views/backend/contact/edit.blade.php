@@ -101,6 +101,10 @@
     @csrf
     @method('PUT')
 
+    <div class="contact-settings-card mb-3"><div class="contact-settings-header"><h3>Homepage Heading</h3></div><div class="contact-settings-body contact-grid">
+      <div class="contact-field"><label for="homepage_heading_line1">First line</label><input id="homepage_heading_line1" name="homepage_heading_line1" class="form-control" maxlength="255" required value="{{ old('homepage_heading_line1', $settings->homepage_heading_line1) }}"></div>
+      <div class="contact-field"><label for="homepage_heading_line2">Second line</label><input id="homepage_heading_line2" name="homepage_heading_line2" class="form-control" maxlength="255" required value="{{ old('homepage_heading_line2', $settings->homepage_heading_line2) }}"></div>
+    </div></div>
     <div class="contact-settings-card mb-3">
       <div class="contact-settings-header">
         <div>
@@ -137,7 +141,7 @@
     <div class="contact-settings-card mb-3">
       <div class="contact-settings-header">
         <div>
-          <h3>Contact Information</h3>
+          <h3>Storefront Contact Information</h3>
           <p>Phone, WhatsApp, email, and address details customers use to reach the business.</p>
         </div>
         <span class="contact-settings-icon"><i class="bi bi-person-lines-fill"></i></span>
@@ -157,7 +161,7 @@
             <input type="url" name="whatsapp_link" class="form-control" value="{{ old('whatsapp_link', $settings->whatsapp_link) }}">
           </div>
           <div class="contact-field">
-            <label>Contact Form Email</label>
+            <label>Public Contact Email</label>
             <input type="email" name="form_email" class="form-control" value="{{ old('form_email', $settings->form_email) }}">
           </div>
           <div class="contact-field contact-field-full">

@@ -29,7 +29,7 @@ class ProductCrudController extends Controller
             });
         }
 
-        $products = $productsQuery->orderByDesc('id')->paginate(25)->withQueryString();
+        $products = $productsQuery->orderByDesc('id')->paginate(25)->onEachSide(1)->withQueryString();
         $totalProducts = (clone $catalogQuery)->count();
         $lowStock = (clone $catalogQuery)->where('stock', '<=', 10)->count();
         $inventoryValue = (float) ((clone $catalogQuery)->selectRaw('COALESCE(SUM(price * stock), 0) as total')->value('total') ?? 0);
@@ -68,8 +68,11 @@ class ProductCrudController extends Controller
         $data = $request->validate([
             'file' => ['required', 'file', 'max:51200'],
             'import_type' => ['required', 'in:spreadsheet,sql'],
+            'import_mode' => ['nullable', 'in:full,cost_price,stock,price'],
             'sync_to_website' => ['nullable', 'boolean'],
         ]);
+
+        $importMode = $data['import_mode'] ?? 'full';
 
         $extension = strtolower($request->file('file')->getClientOriginalExtension());
         if (! in_array($extension, ['csv', 'txt', 'xls', 'xlsx', 'pdf', 'sql'], true)) {
@@ -85,8 +88,8 @@ class ProductCrudController extends Controller
             $result = $data['import_type'] === 'sql'
                 ? $this->importSql($request->file('file'), $branchId)
                 : (strtolower($request->file('file')->getClientOriginalExtension()) === 'pdf'
-                    ? $this->importPdf($request->file('file'), $branchId, $request->boolean('sync_to_website'))
-                    : $this->importSpreadsheet($request->file('file'), $branchId, $request->boolean('sync_to_website')));
+                    ? $this->importPdf($request->file('file'), $branchId, $request->boolean('sync_to_website'), $importMode)
+                    : $this->importSpreadsheet($request->file('file'), $branchId, $request->boolean('sync_to_website'), $importMode));
         } catch (\Throwable $exception) {
             report($exception);
             return back()->with('error', 'Import failed: ' . $exception->getMessage());
@@ -95,15 +98,15 @@ class ProductCrudController extends Controller
         return redirect()->route('pos.admin.products.index')->with('success', $result);
     }
 
-    private function importSpreadsheet($file, int $branchId, bool $syncToWebsite): string
+    private function importSpreadsheet($file, int $branchId, bool $syncToWebsite, string $importMode = 'full'): string
     {
         $spreadsheet = IOFactory::load($file->getRealPath());
         $rows = $spreadsheet->getActiveSheet()->toArray(null, true, true, true);
         $headers = $this->importHeaders(array_shift($rows) ?: []);
-        return $this->importRows($rows, $headers, $branchId, $syncToWebsite);
+        return $this->importRows($rows, $headers, $branchId, $syncToWebsite, $importMode);
     }
 
-    private function importPdf($file, int $branchId, bool $syncToWebsite): string
+    private function importPdf($file, int $branchId, bool $syncToWebsite, string $importMode = 'full'): string
     {
         $text = (new \Smalot\PdfParser\Parser())->parseFile($file->getRealPath())->getText();
         $lines = preg_split('/\R/', $text) ?: [];
@@ -113,15 +116,20 @@ class ProductCrudController extends Controller
         foreach ($lines as $index => $line) {
             $candidate = preg_split('/\s{2,}|\t+/', trim($line), -1, PREG_SPLIT_NO_EMPTY);
             $normalized = implode(' ', array_map(fn ($value) => Str::lower(trim($value)), $candidate));
-            if (str_contains($normalized, 'name') && (str_contains($normalized, 'price') || str_contains($normalized, 'selling')) && (str_contains($normalized, 'stock') || str_contains($normalized, 'quantity'))) {
+            $requiredHeaders = $importMode === 'full'
+                ? ['name', 'price', 'stock']
+                : ['code', $importMode];
+            if (count(array_diff($requiredHeaders, array_keys($this->importHeaders($candidate)))) === 0) {
                 $headers = $this->importHeaders($candidate);
                 $headerIndex = $index;
                 break;
             }
         }
 
-        if ($headerIndex === null || array_diff(['name', 'price', 'stock'], array_keys($headers))) {
-            throw new \RuntimeException('PDF must contain a text table with name, price, and stock columns. Scanned image PDFs are not supported.');
+        $requiredHeaders = $importMode === 'full' ? ['name', 'price', 'stock'] : ['code', $importMode];
+        if ($headerIndex === null || array_diff($requiredHeaders, array_keys($headers))) {
+            $columns = $importMode === 'full' ? 'name, price, and stock' : "code and {$importMode}";
+            throw new \RuntimeException("PDF must contain a text table with {$columns} columns. Scanned image PDFs are not supported.");
         }
 
         $rows = [];
@@ -138,11 +146,15 @@ class ProductCrudController extends Controller
             $rows[] = $parts;
         }
 
-        return $this->importRows($rows, $headers, $branchId, $syncToWebsite);
+        return $this->importRows($rows, $headers, $branchId, $syncToWebsite, $importMode);
     }
 
-    private function importRows(array $rows, array $headers, int $branchId, bool $syncToWebsite): string
+    private function importRows(array $rows, array $headers, int $branchId, bool $syncToWebsite, string $importMode = 'full'): string
     {
+        if ($importMode !== 'full') {
+            return $this->updateProductFieldRows($rows, $headers, $branchId, $importMode);
+        }
+
         $required = ['name', 'price', 'stock'];
         if (array_diff($required, array_keys($headers))) {
             throw new \RuntimeException('Import file must include name, price, and stock columns.');
@@ -235,6 +247,60 @@ class ProductCrudController extends Controller
         }
         if ($skipped > 0) {
             $message .= " {$skipped} skipped because their barcode was duplicated or converted by Excel; correct those barcodes in the source file before importing them.";
+        }
+
+        return $message;
+    }
+
+    private function updateProductFieldRows(array $rows, array $headers, int $branchId, string $field): string
+    {
+        if (array_diff(['code', $field], array_keys($headers))) {
+            throw new \RuntimeException("The targeted import must include code and {$field} columns.");
+        }
+
+        $updated = 0;
+        $missing = 0;
+        $skipped = 0;
+        $seenCodes = [];
+
+        DB::transaction(function () use ($rows, $headers, $branchId, $field, &$updated, &$missing, &$skipped, &$seenCodes) {
+            foreach ($rows as $number => $row) {
+                $values = $this->importRow($row, $headers);
+                $code = trim((string) ($values['code'] ?? ''));
+                if ($code === '' || isset($seenCodes[$code])) {
+                    $skipped++;
+                    continue;
+                }
+                $seenCodes[$code] = true;
+
+                $product = DB::table('pos_products')
+                    ->where('branch_id', $branchId)
+                    ->where('code', $code)
+                    ->first();
+                if (! $product) {
+                    $missing++;
+                    continue;
+                }
+
+                $value = $field === 'stock'
+                    ? $this->importInteger($values[$field] ?? null, $field, $number + 2)
+                    : $this->importNumber($values[$field] ?? null, $field, $number + 2);
+
+                DB::table('pos_products')->where('id', $product->id)->update([
+                    $field => $value,
+                    'updated_at' => now(),
+                ]);
+                $updated++;
+            }
+        });
+
+        $label = $field === 'cost_price' ? 'cost prices' : ($field === 'price' ? 'selling prices' : 'stock quantities');
+        $message = "Targeted {$label} import complete: {$updated} updated.";
+        if ($missing > 0) {
+            $message .= " {$missing} barcode(s) did not match a product in the selected branch.";
+        }
+        if ($skipped > 0) {
+            $message .= " {$skipped} row(s) skipped because the barcode was blank or duplicated in the file.";
         }
 
         return $message;
@@ -391,7 +457,9 @@ class ProductCrudController extends Controller
     {
         $product = BranchContext::scope(DB::table('pos_products'))->where('id', $id)->first();
         abort_unless($product, 404);
-        return view('pos_admin.products.edit', compact('product'));
+        $returnQuery = $this->productIndexQuery(request());
+
+        return view('pos_admin.products.edit', compact('product', 'returnQuery'));
     }
 
     public function update(Request $request, int $id): RedirectResponse
@@ -462,7 +530,7 @@ class ProductCrudController extends Controller
             ],
         ]);
 
-        return redirect()->route('pos.admin.products.index')->with('success', 'Product Updated');
+        return redirect()->route('pos.admin.products.index', $this->productIndexQuery($request))->with('success', 'Product Updated');
     }
 
     public function destroy(int $id): RedirectResponse
@@ -493,6 +561,14 @@ class ProductCrudController extends Controller
         }
 
         return $code;
+    }
+
+    private function productIndexQuery(Request $request): array
+    {
+        return array_filter([
+            'page' => $request->query('page'),
+            'q' => $request->query('q'),
+        ], static fn ($value) => filled($value));
     }
 
     private function syncPosProductToWebsite(int $posProductId, bool $refreshImage = false): void

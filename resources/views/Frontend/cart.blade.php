@@ -223,7 +223,7 @@
                 <div class="onjecasa-empty-cart">
                     <i class="fas fa-shopping-cart"></i>
                     <h3>Your cart is empty.</h3>
-                    <p>Add groceries, produce, beverages, household goods, or other products from the store.</p>
+                    <p>Add groceries, beverages, household goods, or other products from the store.</p>
                     <a href="{{ route('product_page') }}" class="thm-btn">
                         <span class="thm-btn-text">Shop Products</span>
                         <span class="thm-btn-icon-box"><i class="fas fa-arrow-right"></i></span>
@@ -323,7 +323,7 @@
                                 </div>
                                 <div class="cart-page__coupon-code">
                                     <h3 class="cart-page__coupon-code-title">Need more food?</h3>
-                                    <p class="cart-page__coupon-code-text">Add bags, drinks, household items, produce, or another product before checking out.</p>
+                                    <p class="cart-page__coupon-code-text">Add bags, drinks, household items, or another product before checking out.</p>
                                     <a href="{{ route('product_page') }}" class="thm-btn">
                                         <span class="thm-btn-text">Continue Shopping</span>
                                         <span class="thm-btn-icon-box"><i class="fas fa-arrow-right"></i></span>

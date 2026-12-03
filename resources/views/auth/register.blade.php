@@ -83,6 +83,7 @@
         </aside>
 
         <div class="auth-content">
+          @if(session('message'))<div class="alert alert-info">{{ session('message') }}</div>@endif
           <form class="auth-form-wrap" method="POST" action="{{ route('register') }}">
             @csrf
             <div class="auth-kicker"><i class="bi bi-person-plus"></i> New Account</div>

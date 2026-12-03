@@ -63,7 +63,8 @@
     var themeToggles = document.querySelectorAll("[data-theme-toggle]");
     var themeIcons = document.querySelectorAll("[data-theme-icon]");
     var closeButtons = document.querySelectorAll("[data-sidebar-close]");
-    var sidebarLinks = document.querySelectorAll(".sidebar-nav .nav-link");
+    var sidebarLinks = document.querySelectorAll(".sidebar-nav a, .panel-switch-card");
+    var sidebar = document.getElementById("adminSidebar");
     var mediaQuery = window.matchMedia(desktopMedia);
     var storageAvailable = canUseStorage();
 
@@ -181,11 +182,13 @@
         : body.classList.contains("sidebar-open");
 
       sidebarToggle.setAttribute("aria-expanded", String(expanded));
+      if (sidebar) sidebar.inert = !isDesktop() && !expanded;
     }
 
     function closeMobileSidebar() {
       body.classList.remove("sidebar-open");
       setToggleExpanded();
+      sidebarToggle.focus();
     }
 
     function toggleSidebar() {
@@ -197,6 +200,9 @@
       }
 
       setToggleExpanded();
+      if (!isDesktop() && body.classList.contains('sidebar-open')) {
+        sidebar?.querySelector('button, a, summary')?.focus();
+      }
     }
 
     function addCloseHandlers(items) {
@@ -217,6 +223,37 @@
     addCloseHandlers(closeButtons);
     addCloseHandlers(sidebarLinks);
     setToggleExpanded();
+
+    document.addEventListener('keydown', function (event) {
+      if (isDesktop() || !body.classList.contains('sidebar-open')) return;
+      if (event.key === 'Escape') { closeMobileSidebar(); return; }
+      if (event.key !== 'Tab' || !sidebar) return;
+      var targets = Array.from(sidebar.querySelectorAll('a, button, summary, input, select')).filter(function (el) { return el.getClientRects().length && !el.disabled; });
+      var first = targets[0], last = targets[targets.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    });
+
+    document.querySelectorAll('.admin-nav-group').forEach(function (group) {
+      var summary = group.querySelector('summary');
+      var animation = null;
+      summary.addEventListener('click', function (event) {
+        // Expanding a section from the desktop icon rail must reveal its links.
+        if (isDesktop() && body.classList.contains('sidebar-mini')) {
+          body.classList.remove('sidebar-mini'); saveMiniState(storageAvailable, false); setToggleExpanded();
+        }
+        if (!group.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        event.preventDefault();
+        if (animation) return;
+        var wasOpen = group.open;
+        var from = group.getBoundingClientRect().height;
+        group.open = !wasOpen;
+        var to = group.getBoundingClientRect().height;
+        group.open = true;
+        animation = group.animate([{height: from + 'px'}, {height: to + 'px'}], {duration: 200, easing: 'ease-out'});
+        animation.onfinish = function () { group.open = !wasOpen; animation = null; };
+      });
+    });
 
     function handleBreakpointChange() {
       if (isDesktop()) {

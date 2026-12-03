@@ -112,6 +112,62 @@
   </div>
 </section>
 
+<section class="row g-3 mt-1 dashboard-metrics" aria-label="Business overview">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="metric-card metric-primary">
+      <div class="metric-top"><span class="metric-label">Active Projects</span><span class="metric-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span></div>
+      <div class="metric-value">{{ number_format($stats['active_projects']) }}</div>
+      <div class="metric-meta"><span class="text-success">Active catalog</span><span>products</span></div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="metric-card metric-warning">
+      <div class="metric-top"><span class="metric-label">Outstanding Invoices</span><span class="metric-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span></div>
+      <div class="metric-value">{{ number_format($stats['outstanding_invoices'], 2) }}</div>
+      <div class="metric-meta"><span class="text-warning">{{ number_format($stats['outstanding_invoice_count']) }}</span><span>unpaid orders</span></div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="metric-card metric-success">
+      <div class="metric-top"><span class="metric-label">Net Profit This Month</span><span class="metric-icon"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></span></div>
+      <div class="metric-value">{{ number_format($stats['net_profit_month'], 2) }}</div>
+      <div class="metric-meta"><span class="text-success">Estimated</span><span>after product cost</span></div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="metric-card metric-danger">
+      <div class="metric-top"><span class="metric-label">Clients</span><span class="metric-icon"><i class="bi bi-people" aria-hidden="true"></i></span></div>
+      <div class="metric-value">{{ number_format($stats['clients']) }}</div>
+      <div class="metric-meta"><span class="text-danger">Named customers</span><span>from POS sales</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="row g-3 mt-1" aria-label="Inventory health analysis">
+  <div class="col-12">
+    <div class="panel chart-panel inventory-health-panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="h5 mb-1 section-title"><i class="bi bi-bar-chart-line" aria-hidden="true"></i><span>Inventory Health Curve</span></h2>
+          <p class="text-muted mb-0">Estimated stock cover from the last {{ $inventoryWindowDays }} days of sales. Under 7 days needs attention; over 30 days may be overstocked.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 small fw-bold">
+          <span class="text-danger">{{ $inventoryHealth['understocked'] }} understocked</span>
+          <span class="text-success">{{ $inventoryHealth['healthy'] }} healthy</span>
+          <span class="text-warning">{{ $inventoryHealth['overstocked'] }} overstocked</span>
+        </div>
+      </div>
+      <div class="dashboard-chart dashboard-inventory-chart">
+        @if($inventoryCurve->isNotEmpty())
+          <canvas id="inventoryHealthChart" aria-label="Inventory health curve showing stock cover in days" role="img"></canvas>
+        @else
+          <p class="chart-empty mb-0">Inventory analysis will appear after products are added.</p>
+        @endif
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="row g-3 mt-1" aria-label="Cashier performance">
   <div class="col-12">
     <div class="panel cashier-performance-panel">
@@ -205,6 +261,8 @@
     var chartData = @json($chartData);
     var salesCanvas = document.getElementById('salesTrendChart');
     var paymentCanvas = document.getElementById('paymentMixChart');
+    var inventoryCanvas = document.getElementById('inventoryHealthChart');
+    var inventoryData = @json($inventoryCurve);
 
     if (salesCanvas) {
       new Chart(salesCanvas.getContext('2d'), {
@@ -275,6 +333,78 @@
                 return label + ': ' + Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
               }
             }
+          }
+        }
+      });
+    }
+
+    if (inventoryCanvas && inventoryData.length) {
+      var inventoryLabels = inventoryData.map(function (item) { return item.name; });
+      var coverValues = inventoryData.map(function (item) { return item.cover_days; });
+      var statusColors = inventoryData.map(function (item) { return item.color; });
+      new Chart(inventoryCanvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: inventoryLabels,
+          datasets: [
+            {
+              label: 'Stock cover',
+              data: coverValues,
+              borderColor: '#2563eb',
+              backgroundColor: 'rgba(37, 99, 235, 0.08)',
+              borderWidth: 3,
+              pointBackgroundColor: statusColors,
+              pointBorderColor: '#ffffff',
+              pointBorderWidth: 2,
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              lineTension: 0.35,
+              fill: true
+            },
+            {
+              label: 'Reorder floor',
+              data: inventoryLabels.map(function () { return 7; }),
+              borderColor: '#ef4444',
+              borderWidth: 1,
+              borderDash: [6, 5],
+              pointRadius: 0,
+              fill: false
+            },
+            {
+              label: 'Overstock watch',
+              data: inventoryLabels.map(function () { return 30; }),
+              borderColor: '#f59e0b',
+              borderWidth: 1,
+              borderDash: [6, 5],
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 14, fontSize: 11 } },
+          tooltips: {
+            callbacks: {
+              label: function (item, data) {
+                if (item.datasetIndex !== 0) return data.datasets[item.datasetIndex].label + ': ' + item.yLabel + ' days';
+                var product = inventoryData[item.index];
+                return [
+                  product.status + ': ' + product.cover_days + ' days cover',
+                  'Stock: ' + product.stock + ' units',
+                  'Sold in 30 days: ' + product.units_sold
+                ];
+              }
+            }
+          },
+          scales: {
+            xAxes: [{ gridLines: { display: false }, ticks: { fontSize: 10, maxRotation: 45, minRotation: 0 } }],
+            yAxes: [{
+              gridLines: { color: 'rgba(148, 163, 184, 0.18)', drawBorder: false },
+              ticks: { beginAtZero: true, max: 60, fontSize: 11, callback: function (value) { return value + 'd'; } },
+              scaleLabel: { display: true, labelString: 'Estimated stock cover' }
+            }]
           }
         }
       });

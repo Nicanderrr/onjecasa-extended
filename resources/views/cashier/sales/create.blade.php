@@ -452,8 +452,9 @@
           <i class="bi bi-upc-scan" aria-hidden="true"></i>
           <input id="barcode_scan" type="text" class="form-control" inputmode="numeric" autocomplete="off" placeholder="Scan barcode or type SKU and press Enter" data-hardware-barcode-capture data-barcode-camera-continuous>
         </div>
-        <div class="cashier-scan-status" id="barcode_scan_status">Ready for continuous barcode scans.</div>
+        <div class="cashier-scan-status" id="barcode_scan_status" role="status" aria-live="polite" aria-atomic="true">Ready for continuous barcode scans.</div>
       </div>
+      <button type="button" class="btn btn-outline-secondary" data-test-scan-sound>Test scan sound</button>
       <button type="button" class="btn btn-outline-secondary" data-open-barcode-camera data-barcode-target="#barcode_scan">
         <i class="bi bi-camera-video"></i> Open Camera Scanner
       </button>
@@ -578,7 +579,7 @@
       <div class="cashier-sale-panel-body">
         <div class="form-group mb-3">
           <label class="mb-2 fw-bold">Customer Name</label>
-          <input class="form-control" name="customer_name" value="{{ old('customer_name', 'Walk-in') }}" required>
+          <input class="form-control" name="customer_name" value="{{ old('customer_name') }}" placeholder="Enter customer name" autocomplete="name" required>
         </div>
 
         <div class="form-group mb-3">
@@ -713,6 +714,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     barcodeStatus.textContent = message;
+    if (barcodeInput) { barcodeInput.dataset.scanState = state; barcodeInput.dataset.scanMessage = message; }
+    if (state === 'success' || state === 'error') window.ScanFeedback?.play(state);
     barcodeStatus.classList.toggle('is-success', state === 'success');
     barcodeStatus.classList.toggle('is-error', state === 'error');
   }
@@ -834,7 +837,14 @@ document.addEventListener('DOMContentLoaded', function () {
       .find((row) => !row.querySelector('.sale-product').value) || null;
   }
 
+  let lastAcceptedCode = '';
+  let lastAcceptedAt = 0;
   function addBarcodeProduct(code) {
+    const now = Date.now();
+    if (code === lastAcceptedCode && now - lastAcceptedAt < 350) {
+      setScanStatus('Rapid duplicate scan ignored. Check the displayed quantity before scanning again.', 'error');
+      return;
+    }
     const option = productOptionByBarcode(code);
 
     if (!option) {
@@ -852,6 +862,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (row) {
       const qtyInput = row.querySelector('.sale-qty');
       const stock = Number(selectedOption(row).dataset.stock || 0);
+      if (Number(qtyInput.value || 0) >= stock) {
+        setScanStatus('Available stock is already in the order. Quantity was not increased.', 'error');
+        return;
+      }
+      lastAcceptedCode = code; lastAcceptedAt = now;
       const nextQty = Math.min(stock, Number(qtyInput.value || 0) + 1);
       qtyInput.value = nextQty;
       updateRow(row);
@@ -859,6 +874,7 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
 
+    lastAcceptedCode = code; lastAcceptedAt = now;
     row = firstEmptyRow() || addEmptyRow();
     row.querySelector('.sale-product').value = option.value;
     row.querySelector('.sale-qty').value = 1;

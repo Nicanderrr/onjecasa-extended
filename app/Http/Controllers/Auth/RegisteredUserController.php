@@ -56,6 +56,12 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
+        $request->session()->regenerate();
+        \App\Support\GuestCart::merge($user->id);
+        if ($request->session()->get('url.intended') === route('checkout')) {
+            $request->session()->forget('url.intended');
+            return redirect()->route('checkout');
+        }
         return redirect(RouteServiceProvider::HOME);
     }
 }

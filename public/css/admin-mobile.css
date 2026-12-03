@@ -105,16 +105,24 @@ body {
         height: 100dvh;
         max-height: 100dvh;
         z-index: 1045;
-        overflow: hidden;
-    }
-
-    .admin-sidebar-nav,
-    .sidebar-nav {
-        max-height: calc(100dvh - 180px);
+        overflow-x: hidden;
         overflow-y: auto;
         overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
     }
+
+    .admin-sidebar-nav,
+    .sidebar-nav {
+        max-height: none;
+        overflow: visible;
+        flex: 0 0 auto;
+    }
+
+    .admin-sidebar > * { flex-shrink: 0; }
+    .admin-nav-group { align-self: start; }
+    .admin-sidebar .sidebar-header { position: relative; }
+    .sidebar-mobile-close { position: absolute; top: .4rem; right: .4rem; z-index: 2; color: #fff; background: #243040; border: 1px solid #64748b; border-radius: 50%; width: 40px; height: 40px; }
+    body.sidebar-open .pos-order-fab { visibility: hidden; }
 
     .sidebar-backdrop {
         position: fixed;
@@ -170,6 +178,9 @@ body {
         gap: .85rem !important;
     }
 }
+
+@media (min-width: 992px) { .sidebar-mobile-close { display: none; } }
+@media (prefers-reduced-motion: reduce) { .admin-sidebar { transition: none; } }
 
 @media (max-width: 767.98px) {
     .dashboard-content > .container-fluid {

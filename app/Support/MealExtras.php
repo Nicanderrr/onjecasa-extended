@@ -50,7 +50,8 @@ class MealExtras
 
     public static function encodeSelection(array $selected, array $quantities): ?string
     {
-        $allowed = collect(self::options())->keyBy('name');
+        $options = collect(self::options())->values();
+        $allowed = $options->keyBy('name');
 
         $extras = collect($selected)
             ->map(fn ($name) => (string) $name)
@@ -67,13 +68,51 @@ class MealExtras
             })
             ->values();
 
-        return $extras->isEmpty() ? null : json_encode(['extras' => $extras], JSON_THROW_ON_ERROR);
+        if ($extras->isEmpty()) {
+            return null;
+        }
+
+        // Keep cart values short enough for older VARCHAR(255) installations.
+        $encoded = $extras->map(function ($extra) use ($options) {
+            $index = $options->search(fn ($option) => $option['name'] === $extra['name']);
+
+            return implode(',', [
+                (int) $index,
+                (int) $extra['quantity'],
+                rtrim(rtrim(number_format((float) $extra['price'], 2, '.', ''), '0'), '.'),
+            ]);
+        })->implode(';');
+
+        return 'v1;' . $encoded;
     }
 
     public static function decode(?string $stored): array
     {
         if (! $stored) {
             return [];
+        }
+
+        if (str_starts_with($stored, 'v1;')) {
+            $options = collect(self::options(false))->values();
+
+            return collect(explode(';', substr($stored, 3)))
+                ->map(function ($encoded) use ($options) {
+                    [$index, $quantity, $price] = array_pad(explode(',', $encoded), 3, null);
+                    $option = $options->get((int) $index);
+
+                    if (! $option) {
+                        return null;
+                    }
+
+                    return [
+                        'name' => (string) $option['name'],
+                        'price' => (float) $price,
+                        'quantity' => max(1, (int) $quantity),
+                    ];
+                })
+                ->filter()
+                ->values()
+                ->all();
         }
 
         $decoded = json_decode($stored, true);

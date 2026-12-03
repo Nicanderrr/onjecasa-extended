@@ -1,7 +1,7 @@
 @extends('Frontend.layout')
 
 @section('title', 'Products - ONJECASA')
-@section('meta_description', 'Browse groceries, beverages, household goods, personal care, fresh produce, and delivery options.')
+@section('meta_description', 'Browse groceries, beverages, household goods, personal care, and delivery options.')
 
 @push('styles')
     <link href="{{ asset('themes/zabaga/assets/css/jquery-ui.css') }}" rel="stylesheet">
@@ -116,6 +116,17 @@
         .onjecasa-products-page .onjecasa-clickable-product {
             cursor: pointer;
         }
+        @media (max-width: 1199px) {
+            .onjecasa-products-page .product > .container > .row {
+                display: flex;
+            }
+            .onjecasa-products-page .product > .container > .row > .col-xl-3 {
+                order: -1;
+            }
+            .onjecasa-products-page .product > .container > .row > .col-xl-9 {
+                order: 1;
+            }
+        }
         @media (max-width: 767px) {
             .onjecasa-products-page .page-header {
                 padding: 120px 0 120px;
@@ -213,17 +224,6 @@
 
                         <div class="product__all">
                             <div class="product__all-tab">
-                                <div class="product__all-tab-button">
-                                    <ul class="tabs-button-box clearfix">
-                                        <li data-tab="#grid" class="tab-btn-item active-btn-item">
-                                            <div class="product__all-tab-button-icon one"><i class="fa fa-solid fa-bars"></i></div>
-                                        </li>
-                                        <li data-tab="#list" class="tab-btn-item">
-                                            <div class="product__all-tab-button-icon"><i class="fa fa-solid fa-list-ul"></i></div>
-                                        </li>
-                                    </ul>
-                                </div>
-
                                 <div class="tabs-content-box">
                                     <div class="tab-content-box-item tab-content-box-item-active" id="grid">
                                         <div class="product__all-tab-content-box-item">
@@ -272,62 +272,6 @@
                                                         </div>
                                                     @endforelse
                                                 </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="tab-content-box-item" id="list">
-                                        <div class="product__all-tab-content-box-item">
-                                            <div class="row">
-                                                @forelse($products as $product)
-                                                    <div class="col-xl-6 col-lg-6">
-                                                        <div class="single-product-style2 onjecasa-clickable-product" data-href="{{ route('product_details', $product->id) }}">
-                                                            <div class="row">
-                                                                <div class="col-xl-6 col-lg-6 col-md-6">
-                                                                    <div class="single-product-style2__img">
-                                                                        {!! $renderProductMedia($product) !!}
-                                                                        @if($loop->first)
-                                                                            <ul class="single-product-style1__overlay"><li><p>New</p></li></ul>
-                                                                        @endif
-                                                                    </div>
-                                                                </div>
-                                                                <div class="col-xl-6 col-lg-6 col-md-6">
-                                                                    <div class="single-product-style2__content">
-                                                                        <div class="single-product-style2__review">
-                                                                            <i class="fa fa-star"></i>
-                                                                            <i class="fa fa-star"></i>
-                                                                            <i class="fa fa-star"></i>
-                                                                            <i class="fa fa-star"></i>
-                                                                            <i class="fa fa-star"></i>
-                                                                        </div>
-                                                                        <div class="single-product-style2__text">
-                                                                            <h4><a href="{{ route('product_details', $product->id) }}">{{ $product->name }}</a></h4>
-                                                                            <p>GHC {{ number_format((float) $product->price, 2) }}</p>
-                                                                        </div>
-                                                                        <ul class="single-product-style2__info">
-                                                                            <li><a href="{{ route('product_details', $product->id) }}" title="Quick View"><i class="fa fa-regular fa-eye"></i></a></li>
-                                                                            <li>
-                                                                                <form method="POST" action="{{ route('addcart', $product->id) }}">
-                                                                                    @csrf
-                                                                                    <input type="hidden" name="quantity" value="1">
-                                                                                    <button type="submit" title="Add to cart"><i class="fa fa-solid fa-cart-plus"></i></button>
-                                                                                </form>
-                                                                            </li>
-                                                                            <li><a href="{{ route('product_details', $product->id) }}" title="View Details"><i class="fa fa-link"></i></a></li>
-                                                                        </ul>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                @empty
-                                                    <div class="col-xl-12">
-                                                        <div class="shop-product-tags product__sidebar-single">
-                                                            <h3 class="product__sidebar-title">No products found</h3>
-                                                            <p>Try another search, category, or price range.</p>
-                                                        </div>
-                                                    </div>
-                                                @endforelse
                                             </div>
                                         </div>
                                     </div>

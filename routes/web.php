@@ -40,6 +40,8 @@ Route::get('/', function () {
 });
 
 Route::get('/r/{token}', [CustomerReceiptController::class, 'show'])->name('customer.receipts.show');
+Route::get('/business-card', [\App\Http\Controllers\BusinessCardController::class, 'show'])->name('business-card.show');
+Route::get('/business-card/contact.vcf', [\App\Http\Controllers\BusinessCardController::class, 'contact'])->name('business-card.contact');
 
 Route::get('/index', function () {
     return view('Frontend.index');
@@ -105,14 +107,15 @@ Route::get('/contact', [ContactController::class, 'index'])->name('contact_page'
 Route::post('/contact/submit', [ContactController::class, 'submit'])->name('contact.submit');
 
 // Cart & checkout
-Route::middleware(['auth'])->group(function () {
-    Route::get('/notifications/snapshot', [NotificationController::class, 'snapshot'])->name('notifications.snapshot');
-
     Route::get('/cart', [ProductController::class, 'viewCart'])->name('view_cart');
     Route::post('/addcart/{id}', [ProductController::class, 'addCart'])->name('addcart');
     Route::put('/cart/update/{id}', [ProductController::class, 'updateCart'])->name('update_cart');
     Route::delete('/cart/remove/{id}', [ProductController::class, 'removeCart'])->name('remove_cart');
     Route::get('/checkout', [ProductController::class, 'checkout'])->name('checkout');
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('/notifications/snapshot', [NotificationController::class, 'snapshot'])->name('notifications.snapshot');
+
     Route::post('/checkout/confirm', [OrderController::class, 'confirmOrder'])->name('checkout.confirm');
     Route::get('/checkout/paystack/callback', [OrderController::class, 'paystackCallback'])->name('paystack.callback');
 
@@ -126,6 +129,7 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth', 'admin'])->group(function () {
     // Home slider management
     Route::get('/homeslides', [HomeslideController::class, 'HomeSlide'])->name('home_slide');
+    Route::post('/homepage/features', [HomeslideController::class, 'updateHomepageFeatures'])->name('homepage.features.update');
     Route::post('/hero/update', [HomeslideController::class, 'HeroUpdate'])->name('updateHero');
     Route::post('/heroTwo/update', [HomeslideController::class, 'HeroUpdate2'])->name('updateHero2');
     Route::post('/heroThree3/update', [HomeslideController::class, 'HeroUpdate3'])->name('updateHero3');
@@ -183,6 +187,11 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/branches/switch', [BranchSwitchController::class, 'switch'])->name('branches.switch');
 
     Route::middleware('superadmin')->prefix('superadmin')->name('superadmin.')->group(function () {
+        Route::get('/business-card', [\App\Http\Controllers\BusinessCardController::class, 'edit'])->name('business-card.edit');
+        Route::put('/business-card', [\App\Http\Controllers\BusinessCardController::class, 'update'])->name('business-card.update');
+        Route::get('/business-card/qr/{format}', [\App\Http\Controllers\BusinessCardController::class, 'qr'])->name('business-card.qr');
+        Route::get('/business-card/artwork/{side}', [\App\Http\Controllers\BusinessCardController::class, 'artwork'])->name('business-card.artwork');
+        Route::get('/business-card/print', [\App\Http\Controllers\BusinessCardController::class, 'print'])->name('business-card.print');
         Route::get('/', [SuperAdminController::class, 'dashboard'])->name('dashboard');
         Route::get('/dashboard', [SuperAdminController::class, 'dashboard'])->name('dashboard.alias');
         Route::get('/branches', [SuperAdminController::class, 'branches'])->name('branches');
@@ -203,11 +212,17 @@ Route::middleware(['auth'])->group(function () {
 
     Route::middleware('role:admin')->prefix('pos-admin')->name('pos.admin.')->group(function () {
         Route::get('/dashboard', [PosDashboardController::class, 'index'])->name('dashboard');
+        Route::get('products-sheet', [\App\Http\Controllers\Admin\ProductSheetController::class, 'index'])->name('products.sheet');
+        Route::patch('products-sheet', [\App\Http\Controllers\Admin\ProductSheetController::class, 'update'])->name('products.sheet.update');
         Route::resource('products', PosProductCrudController::class)->except(['show']);
         Route::get('products-import', [PosProductCrudController::class, 'importForm'])->name('products.import');
+        Route::get('products-backup', [\App\Http\Controllers\Admin\ProductArchiveController::class, 'export'])->name('products.backup.export');
+        Route::post('products-backup', [\App\Http\Controllers\Admin\ProductArchiveController::class, 'import'])->name('products.backup.import');
         Route::get('products-import/template', [PosProductCrudController::class, 'downloadImportTemplate'])->name('products.import.template');
         Route::post('products-import', [PosProductCrudController::class, 'import'])->name('products.import.store');
         Route::resource('categories', PosCategoryCrudController::class)->except(['show']);
+        Route::get('categories-import', [PosCategoryCrudController::class, 'importForm'])->name('categories.import');
+        Route::post('categories-import', [PosCategoryCrudController::class, 'import'])->name('categories.import.store');
         Route::resource('staff', PosStaffCrudController::class)->except(['show']);
         Route::resource('users', PosSystemUserController::class)->except(['show']);
 
@@ -224,6 +239,11 @@ Route::middleware(['auth'])->group(function () {
         Route::get('receipts/{id}/print', [PosReceiptController::class, 'print'])->name('receipts.print');
         Route::get('orders-reports', [PosOrderController::class, 'index'])->name('orders-reports.index');
         Route::get('payments-reports', [PosPaymentController::class, 'index'])->name('payments-reports.index');
+
+        foreach (['expenditure', 'payroll'] as $ledger) {
+            Route::get($ledger, [\App\Http\Controllers\Admin\BusinessRecordController::class, 'index'])->name($ledger . '.index');
+            Route::post($ledger, [\App\Http\Controllers\Admin\BusinessRecordController::class, 'store'])->name($ledger . '.store');
+        }
 
         Route::get('sales', [PosSalesController::class, 'index'])->name('sales.index');
         Route::get('settings', [PosSettingsController::class, 'index'])->name('settings.index');

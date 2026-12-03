@@ -19,3 +19,6 @@ yarn-error.log
 /.idea
 /.vscode
 /.zed
+/outputs/
+/tmp/
+__pycache__/

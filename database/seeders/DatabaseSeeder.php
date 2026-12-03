@@ -94,7 +94,6 @@ class DatabaseSeeder extends Seeder
             'Household',
             'Personal Care',
             'Add-ons',
-            'Fresh Produce',
             'Bulk Deals',
         ] as $category) {
             Category::firstOrCreate(['name' => $category]);
@@ -159,16 +158,6 @@ class DatabaseSeeder extends Seeder
                 ['10 Pack', '20 Pack', 'Carton'],
                 ['Carrier Bag', 'Delivery Crate'],
                 ['Daily essential', 'Easy restock', 'Bulk available'],
-            ],
-            [
-                'Fresh Apples Pack',
-                'Fresh Produce',
-                'Crisp apples selected for snacking, lunch boxes, and home use.',
-                30.00,
-                55,
-                ['Small Pack', 'Family Pack', 'Crate'],
-                ['Carrier Bag', 'Gift Wrap', 'Delivery Crate'],
-                ['Fresh produce', 'Customer favorite', 'Pickup or delivery'],
             ],
             [
                 'AA Batteries 4 Pack',
@@ -254,7 +243,7 @@ class DatabaseSeeder extends Seeder
             foreach ([
                 1 => [
                     'main_header' => 'Groceries Ready Daily',
-                    'small_header' => 'Groceries, household essentials, beverages, and fresh produce from ONJECASA.',
+                    'small_header' => 'Groceries, household essentials, beverages, and everyday essentials from ONJECASA.',
                     'picture' => 'themes/zabaga/assets/images/resources/banner-one-img-1-1.jpg',
                 ],
                 2 => [
@@ -264,7 +253,7 @@ class DatabaseSeeder extends Seeder
                 ],
                 3 => [
                     'main_header' => 'Pickup, Delivery & Bulk Orders',
-                    'small_header' => 'Fresh produce, add-ons, family packs, office restocks, and delivery deals.',
+                    'small_header' => 'add-ons, family packs, office restocks, and delivery deals.',
                     'picture' => 'themes/zabaga/assets/images/resources/banner-one-img-1-3.jpg',
                 ],
                 4 => [
@@ -324,6 +313,7 @@ class DatabaseSeeder extends Seeder
                 );
             }
         }
+
     }
 
     private function posCategoryCode(string $category, int $branchId): string
@@ -344,5 +334,4 @@ class DatabaseSeeder extends Seeder
             : $base;
     }
 }
-
 

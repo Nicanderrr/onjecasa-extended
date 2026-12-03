@@ -8,18 +8,18 @@
     $heroCopy = [
         'home' => [
             'eyebrow' => 'ONJECASA',
-            'title' => 'Groceries, household goods, fresh produce, and more.',
+            'title' => 'Groceries, household goods, and more.',
             'text' => 'Shop quality supermarket products for pickup, delivery, home restocks, office supplies, and bulk occasions.',
         ],
         'products' => [
             'eyebrow' => 'Products Catalog',
             'title' => 'Choose your product and option.',
-            'text' => 'Browse groceries, beverages, household goods, fresh produce, and add-on options.',
+            'text' => 'Browse groceries, beverages, household goods, and add-on options.',
         ],
         'about' => [
             'eyebrow' => 'About Us',
             'title' => 'A reliable product partner for every occasion.',
-            'text' => 'We stock fresh products for daily shopping, work supplies, home restocks, events, and family needs.',
+            'text' => 'We stock everyday products for daily shopping, work supplies, home restocks, events, and family needs.',
         ],
         'contact' => [
             'eyebrow' => 'Contact',
@@ -29,7 +29,7 @@
     ][$page] ?? [
         'eyebrow' => 'ONJECASA',
         'title' => 'Quality products, ready when you need them.',
-        'text' => 'Shop fresh ONJECASA products for pickup, delivery, and bulk requests.',
+        'text' => 'Shop ONJECASA products for pickup, delivery, and bulk requests.',
     ];
 @endphp
 

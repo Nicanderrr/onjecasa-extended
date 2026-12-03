@@ -5,7 +5,7 @@
 @section('page-title', 'Edit POS Product')
 @section('page-description', 'Update an in-store product and optionally push the changes to the website catalog.')
 @section('page-actions')
-  <a href="{{ route('pos.admin.products.index') }}" class="btn btn-outline-secondary btn-sm">
+  <a href="{{ route('pos.admin.products.index', $returnQuery) }}" class="btn btn-outline-secondary btn-sm">
     <i class="fas fa-arrow-left"></i> Back to Products
   </a>
 @endsection
@@ -195,7 +195,7 @@
     </div>
   </section>
 
-  <form method="POST" action="{{ route('pos.admin.products.update', $product->id) }}" enctype="multipart/form-data" class="pos-product-form">
+  <form method="POST" action="{{ route('pos.admin.products.update', ['product' => $product->id] + $returnQuery) }}" enctype="multipart/form-data" class="pos-product-form">
     @csrf
     @method('PUT')
 

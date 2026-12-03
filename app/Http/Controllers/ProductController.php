@@ -14,7 +14,7 @@ use App\Support\BranchContext;
 use App\Support\BranchProductSync;
 use App\Support\MealExtras;
 use App\Support\ProductOptions;
-use App\Models\cart;
+use App\Models\Cart;
 
 class ProductController extends Controller
 {
@@ -215,48 +215,51 @@ class ProductController extends Controller
      */
     public function addCart(Request $request, $id)
     {
-        if (Auth::check()) {
-            $user = Auth::user();
-            $product = ProductPage::findOrFail($id);
-            $quantity = $request->input('quantity', 1);
-            
-            // Legacy names: size = option, color = encoded product extras.
-            $selectedSize = $request->input('size') ?: collect(ProductOptions::options($product))->first()['name'];
-            $selectedPrice = ProductOptions::selectedPrice($product, $selectedSize);
-            $selectedColor = MealExtras::encodeSelection(
-                (array) $request->input('extras', []),
-                (array) $request->input('extra_quantities', [])
-            );
-
-            // Check if the product is already in the cart
-            $cartItem = Cart::where('user_id', $user->id)
-                            ->where('product_id', $id)
-                            ->where('size', $selectedSize)
-                            ->where('price', $selectedPrice)
-                            ->where('color', $selectedColor)
-                            ->first();
-
-            if ($cartItem) {
-                // Update the quantity
-                $cartItem->quantity += $quantity;
-                $cartItem->save();
-            } else {
-                // Add new item to cart with size and color
-                Cart::create([
-                    'user_id'    => $user->id,
-                    'product_id' => $product->id,
-                    'quantity'   => $quantity,
-                    'price'      => $selectedPrice,
-                    'size'       => $selectedSize,
-                    'color'      => $selectedColor,
-                    'notification' => false,
-               ]);
-            }
-
-            return redirect()->back()->with('message', 'Item has been added to cart successfully.');
-        } else {
-            return redirect()->route('register')->with('message', 'Please register or login to add items to cart.');
+        $request->validate([
+            'quantity' => ['sometimes', 'required', 'integer', 'min:1', 'max:9999'],
+            'size' => ['nullable', 'string', 'max:255'],
+            'extras' => ['nullable', 'array'],
+            'extra_quantities' => ['nullable', 'array'],
+            'extra_quantities.*' => ['integer', 'min:1', 'max:9999'],
+        ]);
+        $product = ProductPage::findOrFail($id);
+        $quantity = $request->integer('quantity', 1);
+        $selectedSize = $request->input('size') ?: (ProductOptions::options($product)[0]['name'] ?? 'Single Item');
+        $selectedPrice = ProductOptions::selectedPrice($product, $selectedSize);
+        $selectedColor = MealExtras::encodeSelection((array) $request->input('extras', []), (array) $request->input('extra_quantities', []));
+        if (! Auth::check()) {
+            \App\Support\GuestCart::add(['product_id' => $product->id, 'quantity' => $quantity,
+                'price' => $selectedPrice, 'size' => $selectedSize, 'color' => $selectedColor]);
+            return back()->with('message', 'Item has been added to cart successfully.');
         }
+        $user = Auth::user();
+        \App\Support\GuestCart::merge($user->id);
+        // Check if the product is already in the cart
+        $cartItem = Cart::where('user_id', $user->id)
+                        ->where('product_id', $id)
+                        ->where('size', $selectedSize)
+                        ->where('price', $selectedPrice)
+                        ->where('color', $selectedColor)
+                        ->first();
+
+        if ($cartItem) {
+            // Update the quantity
+            $cartItem->quantity = min(9999, $cartItem->quantity + $quantity);
+            $cartItem->save();
+        } else {
+            // Add new item to cart with size and color
+            Cart::create([
+                'user_id'    => $user->id,
+                'product_id' => $product->id,
+                'quantity'   => $quantity,
+                'price'      => $selectedPrice,
+                'size'       => $selectedSize,
+                'color'      => $selectedColor,
+                'notification' => false,
+           ]);
+        }
+
+        return redirect()->back()->with('message', 'Item has been added to cart successfully.');
     }
 
     /**
@@ -264,7 +267,11 @@ class ProductController extends Controller
      */
     public function viewCart()
     {
+        if (! Auth::check()) {
+            return view('Frontend.cart', ['cartItems' => \App\Support\GuestCart::items()]);
+        }
         $user = Auth::user();
+        \App\Support\GuestCart::merge($user->id);
         $cartItems = Cart::where('user_id', $user->id)->with('product')->get();
 
             return view('Frontend.cart', compact('cartItems'));
@@ -276,9 +283,13 @@ class ProductController extends Controller
     public function updateCart(Request $request, $id)
     {
         $request->validate([
-            'quantity' => 'required|integer|min:1',
+            'quantity' => 'required|integer|min:1|max:9999',
         ]);
 
+        if (! Auth::check()) {
+            \App\Support\GuestCart::update((string) $id, $request->integer('quantity'));
+            return back()->with('message', 'Cart updated successfully.');
+        }
         $user = Auth::user();
         $cartItem = Cart::where('id', $id)->where('user_id', $user->id)->firstOrFail();
         $cartItem->quantity = $request->input('quantity');
@@ -292,6 +303,10 @@ class ProductController extends Controller
      */
     public function removeCart($id)
     {
+        if (! Auth::check()) {
+            \App\Support\GuestCart::update((string) $id, null);
+            return back()->with('message', 'Item removed from cart.');
+        }
         $user = Auth::user();
         $cartItem = Cart::where('id', $id)->where('user_id', $user->id)->firstOrFail();
         $cartItem->delete();
@@ -301,7 +316,12 @@ class ProductController extends Controller
 
     public function checkout()
     {
+        if (! Auth::check()) {
+            session(['url.intended' => route('checkout')]);
+            return redirect()->route('register')->with('message', 'Create an account or sign in to complete checkout. Your cart is saved.');
+        }
         $user = Auth::user();
+        \App\Support\GuestCart::merge($user->id);
         $cartItems = Cart::where('user_id', $user->id)->with('product')->get();
         $branches = Branch::where('is_active', true)->orderBy('name')->get();
 

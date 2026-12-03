@@ -4,15 +4,17 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\HomeSlide;
+use App\Support\HomepageFeatures;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class HomeslideController extends Controller
 {
     public function HomeSlide(){
+        $homepageFeatures = HomepageFeatures::get();
         $homeslide = $this->firstOrCreateSlide(1, [
             'main_header' => 'Groceries Ready Daily',
-            'small_header' => 'Groceries, household essentials, beverages, and fresh produce from ONJECASA.',
+            'small_header' => 'Groceries, household essentials, beverages, and everyday essentials from ONJECASA.',
             'picture' => 'themes/zabaga/assets/images/resources/banner-one-img-1-1.jpg',
         ]);
         $homeslide2 = $this->firstOrCreateSlide(2, [
@@ -22,7 +24,7 @@ class HomeslideController extends Controller
         ]);
         $homeslide3 = $this->firstOrCreateSlide(3, [
             'main_header' => 'Pickup, Delivery & Bulk Orders',
-            'small_header' => 'Fresh produce, add-ons, family packs, office restocks, and delivery deals.',
+            'small_header' => 'add-ons, family packs, office restocks, and delivery deals.',
             'picture' => 'themes/zabaga/assets/images/resources/banner-one-img-1-3.jpg',
         ]);
         $aboutImageOne = $this->firstOrCreateSlide(4, [
@@ -79,6 +81,7 @@ class HomeslideController extends Controller
         $menuFavoritesOverlayColor = DB::table('pos_settings')->where('key', 'menu_favorites_overlay_color')->value('value') ?: '#111111';
 
         return view('backend.homeslide', compact(
+            'homepageFeatures',
             'homeslide',
             'homeslide2',
             'homeslide3',
@@ -115,6 +118,20 @@ class HomeslideController extends Controller
 
 
 
+
+public function updateHomepageFeatures(Request $request)
+{
+    $rules = ['features' => 'required|array|size:4'];
+    foreach (range(0, 3) as $index) {
+        $rules["features.$index"] = 'required|array:title,description';
+        $rules["features.$index.title"] = 'required|string|max:120';
+        $rules["features.$index.description"] = 'required|string|max:500';
+    }
+    $validated = $request->validate($rules);
+    $this->setSetting('homepage_features', json_encode(array_values($validated['features']), JSON_THROW_ON_ERROR));
+
+    return redirect()->route('home_slide')->with('success', 'Homepage feature cards updated successfully.');
+}
 
 public function HeroUpdate(Request $request)
 {

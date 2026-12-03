@@ -61,12 +61,14 @@ class ContactController extends Controller
         $settings = ContactSetting::getSettings();
 
         $validator = Validator::make($request->all(), [
+            'homepage_heading_line1' => 'sometimes|required|string|max:255',
+            'homepage_heading_line2' => 'sometimes|required|string|max:255',
             'header_title_line1' => 'required|string|max:255',
             'header_title_line2' => 'required|string|max:255',
             'business_number' => 'nullable|string|max:50',
             'whatsapp_number' => 'nullable|string|max:50',
             'whatsapp_link' => 'nullable|url|max:255',
-            'office_address' => 'nullable|string|max:500',
+            'office_address' => 'nullable|string|max:255',
             'facebook_link' => 'nullable|url|max:255',
             'instagram_link' => 'nullable|url|max:255',
             'twitter_link' => 'nullable|url|max:255',
@@ -85,7 +87,7 @@ class ContactController extends Controller
                 ->withInput();
         }
 
-        $data = $request->except('_token', '_method', 'header_image');
+        $data = $validator->safe()->except('header_image');
 
         // Handle image upload
         if ($request->hasFile('header_image')) {

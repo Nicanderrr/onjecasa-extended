@@ -12,7 +12,12 @@
                     <a href="#" class="mobile-nav__toggler"><i class="fa fa-bars"></i></a>
                     <ul class="main-menu__list onjecasa-clean-nav">
                         <li class="{{ request()->routeIs('home_page') ? 'current' : '' }}"><a href="{{ route('home_page') }}">Home</a></li>
-                        <li class="{{ request()->routeIs('product_page', 'product_details') ? 'current' : '' }}"><a href="{{ route('product_page') }}">Products</a></li>
+                        <li class="dropdown {{ request()->routeIs('product_page', 'product_details') ? 'current' : '' }}"><a href="{{ route('product_page') }}">Products</a>
+    <ul><li><a href="{{ route('product_page') }}">All Products</a></li>
+    @foreach(\App\Models\Category::orderBy('name')->get() as $navCategory)
+        <li><a href="{{ route('product_page', ['category' => $navCategory->name]) }}">{{ $navCategory->name }}</a></li>
+    @endforeach
+    </ul></li>
                         <li class="{{ request()->routeIs('about_page') ? 'current' : '' }}"><a href="{{ route('about_page') }}">About</a></li>
                         <li class="{{ request()->routeIs('contact_page') ? 'current' : '' }}"><a href="{{ route('contact_page') }}">Contact</a></li>
                         @auth

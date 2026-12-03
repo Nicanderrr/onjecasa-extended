@@ -33,6 +33,57 @@
     border-radius: 8px;
     background: #f8fafc;
   }
+
+  .website-products-pagination {
+    padding: .8rem 1.15rem;
+  }
+
+  .website-products-pagination .pagination {
+    margin: 0;
+    gap: .2rem;
+  }
+
+  .website-products-pagination .page-link {
+    min-width: 2rem;
+    padding: .3rem .55rem;
+    border-radius: 5px;
+    font-size: .76rem;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .website-products-pagination .page-link[aria-label] {
+    display: inline-flex;
+    width: 2rem;
+    height: 2rem;
+    min-width: 2rem;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    line-height: 1;
+  }
+
+  .website-products-pagination .page-link svg {
+    display: block;
+    width: .9rem !important;
+    height: .9rem !important;
+    max-width: .9rem;
+    max-height: .9rem;
+  }
+
+  @media (max-width: 575.98px) {
+    .website-products-pagination {
+      align-items: flex-start !important;
+      flex-direction: column;
+    }
+
+    .website-products-pagination .pagination {
+      max-width: 100%;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+  }
 </style>
 
 <div class="entity-page">
@@ -191,9 +242,9 @@
       </table>
     </div>
     @if($alldata->hasPages())
-      <div class="card-footer border-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div class="card-footer border-0 website-products-pagination d-flex justify-content-between align-items-center flex-wrap gap-2">
         <small class="text-muted">Showing {{ $alldata->firstItem() }} to {{ $alldata->lastItem() }} of {{ $alldata->total() }} products</small>
-        {{ $alldata->links() }}
+        {{ $alldata->links('pagination::bootstrap-5') }}
       </div>
     @endif
   </div>

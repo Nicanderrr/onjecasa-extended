@@ -12,10 +12,10 @@
     $contactSettings = \Illuminate\Support\Facades\Schema::hasTable('contact_settings')
         ? \App\Models\ContactSetting::first()
         : null;
-    $phone = $contactSettings?->business_number ?: ($posSettings['business_phone'] ?? '+233 57 833 9542');
-    $email = $contactSettings?->form_email ?: 'orders@onjecasa.test';
-    $address = $contactSettings?->office_address ?: ($posSettings['business_address'] ?? 'Nii Okaiman West Main Road, Greater Accra');
-    $cartCount = Auth::check() ? App\Models\Cart::where('user_id', Auth::id())->sum('quantity') : 0;
+    $phone = $contactSettings?->business_number ?? '';
+    $email = $contactSettings?->form_email ?? '';
+    $address = $contactSettings?->office_address ?? '';
+    $cartCount = Auth::check() ? App\Models\Cart::where('user_id', Auth::id())->sum('quantity') : collect(session('guest_cart', []))->sum('quantity');
     $currentRoute = request()->route()?->getName();
     $pageBannerSlide = \Illuminate\Support\Facades\Schema::hasTable('home_slides')
         ? \App\Models\HomeSlide::find(12)
@@ -29,7 +29,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="@yield('meta_description', 'ONJECASA - groceries, fresh produce, beverages, household goods, personal care, and bulk deals in Accra')">
+    <meta name="description" content="@yield('meta_description', 'ONJECASA - groceries, beverages, household goods, personal care, and bulk deals in Accra')">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'ONJECASA')</title>
     <link rel="icon" href="{{ $faviconUrl }}">
@@ -57,6 +57,31 @@
     <style>
         .onjecasa-template-page .page-header__bg {
             background-image: var(--onjecasa-page-banner-image) !important;
+        }
+
+        /* Inner-page banners stay full-bleed; the home hero has separate styling. */
+        .onjecasa-template-page .page-header {
+            width: 100vw;
+            min-height: 430px;
+            margin-left: calc(50% - 50vw);
+            padding: 170px 0 135px !important;
+            -webkit-mask: none !important;
+            mask: none !important;
+            background-color: #8a124f;
+        }
+
+        .onjecasa-template-page .page-header__bg {
+            opacity: .52;
+            background-size: cover;
+            background-position: center center;
+            mix-blend-mode: normal;
+        }
+
+        @media (max-width: 767.98px) {
+            .onjecasa-template-page .page-header {
+                min-height: 360px;
+                padding: 140px 0 105px !important;
+            }
         }
     </style>
 </head>
@@ -94,7 +119,7 @@
                                 <div class="footer-widget-two__about-logo">
                                     <a href="{{ route('home_page') }}"><img src="{{ $globalLogoUrl }}" alt="{{ $brandName }}"></a>
                                 </div>
-                                <p class="footer-widget-two__about-text">Groceries, fresh produce, household goods, and everyday essentials for pickup, delivery, and bulk orders across Accra.</p>
+                                <p class="footer-widget-two__about-text">Groceries, household goods, and everyday essentials for pickup, delivery, and bulk orders across Accra.</p>
                                 <form class="footer-widget-two__form" method="GET" action="{{ route('product_page') }}">
                                     <div class="footer-widget-two__input"><input type="search" name="search" placeholder="Search products"></div>
                                     <button type="submit" class="footer-widget-two__btn"><i class="icon-right-arrow"></i></button>
@@ -108,7 +133,7 @@
                                     <li><a href="{{ route('product_page') }}">Groceries</a></li>
                                     <li><a href="{{ route('product_page') }}">Beverages</a></li>
                                     <li><a href="{{ route('product_page') }}">Household</a></li>
-                                    <li><a href="{{ route('product_page') }}">Fresh Produce</a></li>
+                                    <li><a href="{{ route('product_page') }}">Packaged Goods</a></li>
                                 </ul>
                             </div>
                         </div>
@@ -170,10 +195,9 @@
         </ul>
         <div class="mobile-nav__top">
             <div class="mobile-nav__social">
-                <a href="#" class="fab fa-twitter"></a>
-                <a href="#" class="fab fa-facebook-square"></a>
-                <a href="#" class="fab fa-pinterest-p"></a>
-                <a href="#" class="fab fa-instagram"></a>
+                @if($contactSettings?->twitter_link)<a href="{{ $contactSettings->twitter_link }}" class="fab fa-twitter" aria-label="Twitter" rel="noopener" target="_blank"></a>@endif
+                @if($contactSettings?->facebook_link)<a href="{{ $contactSettings->facebook_link }}" class="fab fa-facebook-square" aria-label="Facebook" rel="noopener" target="_blank"></a>@endif
+                @if($contactSettings?->instagram_link)<a href="{{ $contactSettings->instagram_link }}" class="fab fa-instagram" aria-label="Instagram" rel="noopener" target="_blank"></a>@endif
             </div>
         </div>
     </div>
@@ -211,7 +235,7 @@
                         <div class="content-box">
                             <h4>About Us</h4>
                             <div class="inner-text">
-                                <p>ONJECASA serves groceries, fresh produce, household goods, add-ons, delivery orders, and bulk orders from a backend-managed catalog.</p>
+                                <p>ONJECASA serves groceries, household goods, add-ons, delivery orders, and bulk orders from a backend-managed catalog.</p>
                             </div>
                         </div>
 
@@ -248,9 +272,9 @@
                         </div>
                         <div class="thm-social-link1">
                             <ul class="social-box list-unstyled">
-                                <li><a href="#"><i class="icon-facebook-app-symbol" aria-hidden="true"></i></a></li>
-                                <li><a href="#"><i class="icon-twitter" aria-hidden="true"></i></a></li>
-                                <li><a href="#"><i class="icon-instagram" aria-hidden="true"></i></a></li>
+                                <li>@if($contactSettings?->facebook_link)<a href="{{ $contactSettings->facebook_link }}" aria-label="Facebook" rel="noopener" target="_blank"><i class="fab fa-facebook-square" aria-hidden="true"></i></a>@endif</li>
+                                <li>@if($contactSettings?->twitter_link)<a href="{{ $contactSettings->twitter_link }}" aria-label="Twitter" rel="noopener" target="_blank"><i class="fab fa-twitter" aria-hidden="true"></i></a>@endif</li>
+                                <li>@if($contactSettings?->instagram_link)<a href="{{ $contactSettings->instagram_link }}" aria-label="Instagram" rel="noopener" target="_blank"><i class="fab fa-instagram" aria-hidden="true"></i></a>@endif</li>
                                 <li><a href="#"><i class="icon-pinterest" aria-hidden="true"></i></a></li>
                             </ul>
                         </div>

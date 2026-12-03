@@ -38,7 +38,7 @@
     }
     .admin-main {
       max-width: 100%;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
     .dashboard-content {
       width: 100%;
@@ -847,6 +847,16 @@
                   'pattern' => 'pos.admin.online-orders.*',
               ],
               [
+                  'label' => 'Company Expenditure',
+                  'route' => route('pos.admin.expenditure.index'),
+                  'pattern' => 'pos.admin.expenditure.*',
+              ],
+              [
+                  'label' => 'Payroll Records',
+                  'route' => route('pos.admin.payroll.index'),
+                  'pattern' => 'pos.admin.payroll.*',
+              ],
+              [
                   'label' => 'Payments',
                   'route' => route('pos.admin.payments.index'),
                   'pattern' => 'pos.admin.payments.*',
@@ -946,6 +956,11 @@
                   'pattern' => 'superadmin.settings',
               ],
               [
+                  'label' => 'Business Card',
+                  'route' => route('superadmin.business-card.edit'),
+                  'pattern' => 'superadmin.business-card.*',
+              ],
+              [
                   'label' => 'Maintenance',
                   'route' => route('superadmin.maintenance'),
                   'pattern' => 'superadmin.maintenance',
@@ -963,6 +978,7 @@
 
     <aside class="admin-sidebar" id="adminSidebar" aria-label="Main navigation">
       <div class="sidebar-header">
+        <button type="button" class="sidebar-mobile-close" data-sidebar-close aria-label="Close navigation">&#215;</button>
         <a class="brand-mark" href="{{ $isSuperAdminRoute ? route('superadmin.dashboard') : route('pos.admin.dashboard') }}" aria-label="{{ $systemName }} dashboard">
           <span class="brand-icon">
             <img src="{{ $sidebarLogoUrl }}" alt="{{ $systemName }}">
@@ -1245,7 +1261,7 @@
     };
   </script>
   <script src="{{ asset('assets/adminhmd/js/bootstrap.bundle.min.js') }}"></script>
-  <script src="{{ asset('assets/adminhmd/js/main.js') }}"></script>
+  <script src="{{ asset('assets/adminhmd/js/main.js') }}?v={{ filemtime(public_path('assets/adminhmd/js/main.js')) }}"></script>
   <script src="{{ asset('assets/admin/vendor/@fortawesome/fontawesome-free/js/all.min.js') }}"></script>
   @include('components.notification-sound')
   <script>

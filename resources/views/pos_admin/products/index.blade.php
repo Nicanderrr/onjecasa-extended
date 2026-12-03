@@ -5,6 +5,8 @@
 @section('page-title', 'Products')
 @section('page-description', 'Track stock levels, pricing, and catalog updates from one compact view.')
 @section('page-actions')
+  <a href="{{ route('pos.admin.products.backup.export') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-download"></i> Export Products + Images</a>
+  <a href="{{ route('pos.admin.products.sheet') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-table"></i> Bulk Edit</a>
   <a href="{{ route('pos.admin.products.import') }}" class="btn btn-outline-primary btn-sm">
     <i class="bi bi-upload"></i> Import Products
   </a>
@@ -136,7 +138,7 @@
               </td>
               <td class="text-right">
                 <div class="action-group product-actions justify-content-end">
-                  <a href="{{ route('pos.admin.products.edit', $prod->id) }}" class="btn btn-sm btn-outline-primary" title="Edit {{ $prod->name }}" aria-label="Edit {{ $prod->name }}">
+                  <a href="{{ route('pos.admin.products.edit', ['product' => $prod->id] + request()->only(['page', 'q'])) }}" class="btn btn-sm btn-outline-primary" title="Edit {{ $prod->name }}" aria-label="Edit {{ $prod->name }}">
                     <i class="bi bi-pencil-square"></i>
                   </a>
                   <form method="POST" action="{{ route('pos.admin.products.destroy', $prod->id) }}">
@@ -163,9 +165,9 @@
       </table>
     </div>
     @if($products->hasPages())
-      <div class="card-footer border-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div class="card-footer border-0 products-pagination d-flex justify-content-between align-items-center flex-wrap gap-2">
         <small class="text-muted">Showing {{ $products->firstItem() }} to {{ $products->lastItem() }} of {{ $products->total() }} products</small>
-        {{ $products->links() }}
+        {{ $products->links('pagination::bootstrap-5') }}
       </div>
     @endif
   </div>

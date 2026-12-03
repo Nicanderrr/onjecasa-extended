@@ -1,7 +1,7 @@
 @extends('Frontend.layout')
 
 @section('title', 'About - ONJECASA')
-@section('meta_description', 'Learn about ONJECASA, serving groceries, fresh produce, household goods, pickup, delivery, and bulk orders in Accra.')
+@section('meta_description', 'Learn about ONJECASA, serving groceries, household goods, pickup, delivery, and bulk orders in Accra.')
 
 @push('styles')
     <link href="{{ asset('themes/zabaga/assets/css/module-css/page-header.css') }}" rel="stylesheet">
@@ -415,11 +415,11 @@
                             <div class="section-title__tagline-box">
                                 <span class="section-title__tagline">About Us</span>
                             </div>
-                            <h2 class="section-title__title title-animation">Everyday Supermarket With <span>Fresh Stock Energy.</span></h2>
+                            <h2 class="section-title__title title-animation">Everyday Supermarket With <span>Everyday Value.</span></h2>
                         </div>
-                        <p class="onjecasa-about-story__text">ONJECASA serves everyday essentials, groceries, beverages, fresh produce, household goods, pickup, delivery, and bulk orders from Accra.</p>
+                        <p class="onjecasa-about-story__text">ONJECASA serves everyday essentials, groceries, beverages, household goods, pickup, delivery, and bulk orders from Accra.</p>
                         <ul class="onjecasa-about-points">
-                            <li><i class="fa fa-check"></i><span>Groceries, beverages, fresh produce, personal care, household items, and checkout add-ons.</span></li>
+                            <li><i class="fa fa-check"></i><span>Groceries, beverages, personal care, household items, and checkout add-ons.</span></li>
                             <li><i class="fa fa-check"></i><span>Online catalog, cart, checkout, branch control, and POS ordering connected to the same backend.</span></li>
                             <li><i class="fa fa-check"></i><span>Built for walk-in sales, quick pickup, delivery orders, office supplies, and bulk orders.</span></li>
                         </ul>
@@ -458,8 +458,8 @@
                 <div class="col-xl-3 col-md-6">
                     <div class="onjecasa-about-service">
                         <div class="onjecasa-about-service__icon"><i class="fa fa-leaf"></i></div>
-                        <h3>Fresh Produce</h3>
-                        <p>Fresh fruits, vegetables, chilled items, drinks, and other daily add-ons.</p>
+                        <h3>Packaged Goods</h3>
+                        <p>Packaged foods, pantry staples, drinks, and other daily add-ons.</p>
                     </div>
                 </div>
                 <div class="col-xl-3 col-md-6">

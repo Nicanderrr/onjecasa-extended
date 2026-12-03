@@ -4,7 +4,7 @@
 @section('page-icon', 'bi bi-images')
 @section('page-eyebrow', 'Website Admin')
 @section('page-title', 'Homepage Sections')
-@section('page-description', 'Control the three editable content areas at the top of the public homepage.')
+@section('page-description', 'Manage homepage images, headers, media, and feature cards.')
 
 @section('admin')
 <style>
@@ -64,7 +64,7 @@
             'title' => 'Section 1: Main homepage hero',
             'note' => 'Appears as the large image banner on the left side of the website homepage. The main header becomes the large headline; the small header becomes the supporting text.',
             'main_label' => 'Large homepage headline',
-            'main_placeholder' => 'e.g. Groceries, fresh produce, household goods, and bulk orders',
+            'main_placeholder' => 'e.g. Groceries, household goods, and bulk orders',
             'small_label' => 'Supporting homepage text',
             'small_placeholder' => 'e.g. Shop groceries, household essentials, pickup, delivery, and bulk orders',
             'image_label' => 'Large hero background image',
@@ -379,6 +379,33 @@
                     <button type="submit" class="btn-remove-media"><i class="bi bi-trash"></i> Remove Background Image</button>
                 </form>
             </div>
+        </div>
+    </div>
+
+    <div class="card hero-card mb-4" id="homepage-feature-cards">
+        <div class="card-body">
+            <h2 class="card-title">Homepage feature cards</h2>
+            <p class="text-muted">Edit the titles and descriptions of the four cards below the homepage introduction.</p>
+            @if(session('success'))
+                <div class="alert alert-success" role="status">{{ session('success') }}</div>
+            @endif
+            <form method="POST" action="{{ route('homepage.features.update') }}">
+                @csrf
+                <div class="row g-4">
+                    @foreach($homepageFeatures as $index => $feature)
+                        <div class="col-lg-6">
+                            <h3 class="h6">Card {{ $index + 1 }}</h3>
+                            <label class="form-label-modern" for="feature-title-{{ $index }}">Title</label>
+                            <input class="form-control-modern" id="feature-title-{{ $index }}" name="features[{{ $index }}][title]" value="{{ old('features.'.$index.'.title', $feature['title']) }}" maxlength="120" required>
+                            @error('features.'.$index.'.title') <p class="text-danger" role="alert">{{ $message }}</p> @enderror
+                            <label class="form-label-modern mt-3" for="feature-description-{{ $index }}">Description</label>
+                            <textarea class="form-control-modern" id="feature-description-{{ $index }}" name="features[{{ $index }}][description]" rows="4" maxlength="500" required>{{ old('features.'.$index.'.description', $feature['description']) }}</textarea>
+                            @error('features.'.$index.'.description') <p class="text-danger" role="alert">{{ $message }}</p> @enderror
+                        </div>
+                    @endforeach
+                </div>
+                <button type="submit" class="btn-update-hero mt-4">Save homepage feature cards</button>
+            </form>
         </div>
     </div>
 

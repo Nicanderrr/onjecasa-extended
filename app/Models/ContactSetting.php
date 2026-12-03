@@ -10,6 +10,8 @@ class ContactSetting extends Model
     use HasFactory;
 
     protected $fillable = [
+        'homepage_heading_line1',
+        'homepage_heading_line2',
         'header_title_line1',
         'header_title_line2',
         'header_image',

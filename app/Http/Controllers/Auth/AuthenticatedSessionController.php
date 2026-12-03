@@ -48,6 +48,7 @@ class AuthenticatedSessionController extends Controller
             return redirect()->route('admin.otp.show')->with('otp_mail_notice', $otpMailNotice);
         }
 
+        \App\Support\GuestCart::merge($user->id);
         $home = $this->homeFor($user);
 
         return redirect()->to($this->safeIntendedUrl($request, $user, $home));

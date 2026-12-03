@@ -355,6 +355,7 @@
         </aside>
 
         <div class="auth-content">
+          @if(session('message'))<div class="alert alert-info">{{ session('message') }}</div>@endif
           <form id="loginForm" class="auth-form-wrap" method="POST" action="{{ route('login') }}">
             @csrf
             <div class="auth-kicker"><i class="bi bi-shield-lock"></i> Secure Login</div>

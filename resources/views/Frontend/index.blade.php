@@ -12,7 +12,7 @@
         : null;
     $cartCount = Auth::check() && \Illuminate\Support\Facades\Schema::hasTable('carts')
         ? \App\Models\Cart::where('user_id', Auth::id())->sum('quantity')
-        : 0;
+        : collect(session('guest_cart', []))->sum('quantity');
 
     $homepageSlides = \App\Models\HomeSlide::whereIn('id', range(1, 13))->get()->keyBy('id');
     $heroSlide = $homepageSlides->get(1);
@@ -32,8 +32,8 @@
     $heroMediaSlides = collect([$heroSlide, $promoSlideOne, $promoSlideTwo])
         ->filter()
         ->map(fn ($slide) => [
-            'main_header' => $slide->main_header ?: 'Groceries & Fresh Produce',
-            'small_header' => $slide->small_header ?: 'Fresh . Tasty . Affordable',
+            'main_header' => $slide->main_header ?: 'Groceries & Packaged Goods',
+            'small_header' => $slide->small_header ?: 'Quality . Value . Convenience',
             'image_url' => $slide->image_url,
             'video_url' => $slide->video_url,
         ])
@@ -56,9 +56,9 @@
     $productCount = \Illuminate\Support\Facades\Schema::hasTable('product_pages') ? \App\Models\ProductPage::count() : 0;
     $branchCount = \Illuminate\Support\Facades\Schema::hasTable('branches') ? \Illuminate\Support\Facades\DB::table('branches')->where('is_active', true)->count() : 1;
     $orderCount = \Illuminate\Support\Facades\Schema::hasTable('orders') ? \App\Models\Order::count() : 0;
-    $phone = $contactSettings?->business_number ?: '+233 57 833 9542';
-    $email = $contactSettings?->form_email ?: 'orders@onjecasa.test';
-    $address = $contactSettings?->office_address ?: 'Nii Okaiman West Main Road, Greater Accra';
+    $phone = $contactSettings?->business_number ?? '';
+    $email = $contactSettings?->form_email ?? '';
+    $address = $contactSettings?->office_address ?? '';
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -74,7 +74,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="{{ $faviconUrl }}" />
     <link rel="icon" type="image/png" sizes="16x16" href="{{ $faviconUrl }}" />
     <link rel="manifest" href="/themes/zabaga/assets/images/favicons/site.webmanifest" />
-    <meta name="description" content="Everyday groceries, fresh produce, household goods, and essentials from ONJECASA." />
+    <meta name="description" content="Everyday groceries, household goods, and essentials from ONJECASA." />
 
     <!-- fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com/">
@@ -139,6 +139,15 @@
     <link rel="stylesheet" href="{{ asset('css/onjecasa-navbar.css') }}?v={{ filemtime(public_path('css/onjecasa-navbar.css')) }}" />
     <link rel="stylesheet" href="{{ asset('css/onjecasa-zabaga-frontend.css') }}?v={{ filemtime(public_path('css/onjecasa-zabaga-frontend.css')) }}" />
     <style>
+        .banner-one {
+            background-color: #ffffff;
+        }
+
+        .banner-one__sub-title,
+        .banner-one__title {
+            color: #ec4899 !important;
+        }
+
         .banner-one__slider.has-video {
             position: relative;
             width: 100%;
@@ -320,11 +329,12 @@
                 min-height: min(620px, calc(100svh - 72px));
                 padding: 0 !important;
                 overflow: hidden;
-                background: #111;
+                background: #ffffff;
             }
 
             .banner-one__shape-1,
-            .banner-one__shape-2 {
+            .banner-one__shape-2,
+            .banner-one__shape-bg {
                 display: none;
             }
 
@@ -362,14 +372,13 @@
                 position: absolute;
                 inset: 0;
                 pointer-events: none;
-                background:
-                    linear-gradient(180deg, rgba(17, 17, 17, .18), rgba(17, 17, 17, .48) 56%, rgba(17, 17, 17, .78)),
-                    linear-gradient(90deg, rgba(17, 17, 17, .48), rgba(17, 17, 17, .08));
+                background: linear-gradient(180deg, rgba(17, 17, 17, 0), rgba(17, 17, 17, .12) 48%, rgba(17, 17, 17, .64));
                 z-index: 1;
             }
 
             .onjecasa-hero-video-bg,
             .onjecasa-hero-image-bg {
+                filter: none;
                 object-position: 58% center;
             }
 
@@ -678,7 +687,12 @@
                                 <a href="#" class="mobile-nav__toggler"><i class="fa fa-bars"></i></a>
                                 <ul class="main-menu__list onjecasa-clean-nav">
                                     <li class="{{ request()->routeIs('home_page') ? 'current' : '' }}"><a href="{{ route('home_page') }}">Home</a></li>
-                                    <li class="{{ request()->routeIs('product_page', 'product_details') ? 'current' : '' }}"><a href="{{ route('product_page') }}">Products</a></li>
+                                    <li class="dropdown {{ request()->routeIs('product_page', 'product_details') ? 'current' : '' }}"><a href="{{ route('product_page') }}">Products</a>
+    <ul><li><a href="{{ route('product_page') }}">All Products</a></li>
+    @foreach(\App\Models\Category::orderBy('name')->get() as $navCategory)
+        <li><a href="{{ route('product_page', ['category' => $navCategory->name]) }}">{{ $navCategory->name }}</a></li>
+    @endforeach
+    </ul></li>
                                     <li class="{{ request()->routeIs('about_page') ? 'current' : '' }}"><a href="{{ route('about_page') }}">About</a></li>
                                     <li class="{{ request()->routeIs('contact_page') ? 'current' : '' }}"><a href="{{ route('contact_page') }}">Contact</a></li>
                                     @auth
@@ -781,9 +795,9 @@
                     <div class="banner-one__content">
                         <div class="banner-one__sub-title-box" data-aos="fade-right" data-aos-duration="2000" data-aos-delay="0">
                             <div class="banner-one__sub-title-shape"></div>
-                            <p class="banner-one__sub-title" data-hero-subtitle>{{ $heroSlide?->small_header ?: 'Fresh . Tasty . Affordable' }}</p>
+                            <p class="banner-one__sub-title" data-hero-subtitle>{{ $heroSlide?->small_header ?: 'Quality . Value . Convenience' }}</p>
                         </div>
-                        <h2 class="banner-one__title" data-aos="fade-left" data-aos-duration="2000" data-aos-delay="500" data-hero-title>{!! nl2br(e($heroSlide?->main_header ?: 'Groceries & Fresh Produce')) !!}</h2>
+                        <h2 class="banner-one__title" data-aos="fade-left" data-aos-duration="2000" data-aos-delay="500" data-hero-title>{!! nl2br(e($heroSlide?->main_header ?: 'Groceries & Packaged Goods')) !!}</h2>
                         <div class="banner-one__btn-box" data-aos="fade-right" data-aos-duration="2000" data-aos-delay="800">
                             <div class="banner-one__btn">
                                 <a href="{{ route('product_page') }}" class="thm-btn">
@@ -832,9 +846,9 @@
                             <div class="feature-one__icon">
                                 <span class="icon-helping-hand"></span>
                             </div>
-                            <h3 class="feature-one__title"><a href="{{ route('product_page') }}">Fresh Produce</a></h3>
-                            <p class="feature-one__text">Fresh fruits, vegetables, chilled items, and daily essentials.</p>
-                            <a href="{{ route('product_page') }}" class="feature-one__read-more">view produce<span class="icon-right-arrow"></span></a>
+                            <h3 class="feature-one__title"><a href="{{ route('product_page') }}">Packaged Goods</a></h3>
+                            <p class="feature-one__text">Packaged foods, pantry staples, and daily essentials.</p>
+                            <a href="{{ route('product_page') }}" class="feature-one__read-more">view products<span class="icon-right-arrow"></span></a>
                         </div>
                     </li>
                     <!--Feature One Single End-->
@@ -889,10 +903,10 @@
                                 </div>
                                 <h2 class="section-title__title title-animation">Everyday Supermarket
                                     With
-                                    <span>Fresh Stock Energy.</span>
+                                    <span>Everyday Value.</span>
                                 </h2>
                             </div>
-                            <p class="about-three__text-1">ONJECASA serves fresh produce, groceries, beverages, household essentials, pickup, delivery, and bulk orders from Accra.</p>
+                            <p class="about-three__text-1">ONJECASA serves groceries, beverages, household essentials, pickup, delivery, and bulk orders from Accra.</p>
                             <ul class="about-three__points list-unstyled">
                                 <li>
                                     <div class="icon">
@@ -900,7 +914,7 @@
                                     </div>
                                     <div class="content">
                                         <h4>Everyday stock for home and business</h4>
-                                        <p>Groceries, beverages, fresh produce, personal care, household goods,<br>
+                                        <p>Groceries, beverages, personal care, household goods,<br>
                                             and extras from the live menu.</p>
                                     </div>
                                 </li>
@@ -1115,7 +1129,7 @@
                                             <div class="icon">
                                                 <span class="icon-pin"></span>
                                             </div>
-                                            <p>Accra</p>
+                                            <p>{{ $address }}</p>
                                         </li>
                                     </ul>
                                 </div>
@@ -1210,11 +1224,11 @@
                     <div class="section-title__tagline-box">
                         <span class="section-title__tagline">WHY CHOOSE ONJECASA</span>
                     </div>
-                    <h2 class="section-title__title title-animation">Built For Supermarket Stock,<br> <span> Fast
-                            Ordering</span>
+                    <h2 class="section-title__title title-animation">{{ $contactSettings?->homepage_heading_line1 ?? 'Built For Supermarket Stock,' }}<br> <span>{{ $contactSettings?->homepage_heading_line2 ?? 'Fast Ordering' }}</span>
                     </h2>
                 </div>
                 <ul class="row list-unstyled">
+                    @php($homepageFeatures = \App\Support\HomepageFeatures::get())
                     <!--Why Choose One Single Start-->
                     <li class="col-xl-6 col-lg-6 wow fadeInLeft" data-wow-delay="100ms">
                         <div class="why-choose-one__single">
@@ -1226,8 +1240,8 @@
                                 </div>
                             </div>
                             <div class="why-choose-one__content">
-                                <h3 class="why-choose-one__title">Fresh food with a bold menu</h3>
-                                <p class="why-choose-one__text">Groceries, fresh produce, household goods, and add-ons are managed from the same database that powers the shop and POS.</p>
+                                <h3 class="why-choose-one__title">{{ $homepageFeatures[0]['title'] }}</h3>
+                                <p class="why-choose-one__text">{{ $homepageFeatures[0]['description'] }}</p>
                             </div>
                         </div>
                     </li>
@@ -1243,8 +1257,8 @@
                                 </div>
                             </div>
                             <div class="why-choose-one__content">
-                                <h3 class="why-choose-one__title">Admin-controlled homepage photos</h3>
-                                <p class="why-choose-one__text">Superadmin and website admin users can update the homepage hero images, headers, and media from the existing homepage editor.</p>
+                                <h3 class="why-choose-one__title">{{ $homepageFeatures[1]['title'] }}</h3>
+                                <p class="why-choose-one__text">{{ $homepageFeatures[1]['description'] }}</p>
                             </div>
                         </div>
                     </li>
@@ -1260,8 +1274,8 @@
                                 </div>
                             </div>
                             <div class="why-choose-one__content">
-                                <h3 class="why-choose-one__title">Cart, checkout, and order history</h3>
-                                <p class="why-choose-one__text">Customers can browse live stock, add products to cart, checkout, and return to track their orders.</p>
+                                <h3 class="why-choose-one__title">{{ $homepageFeatures[2]['title'] }}</h3>
+                                <p class="why-choose-one__text">{{ $homepageFeatures[2]['description'] }}</p>
                             </div>
                         </div>
                     </li>
@@ -1277,8 +1291,8 @@
                                 </div>
                             </div>
                             <div class="why-choose-one__content">
-                                <h3 class="why-choose-one__title">Branch and POS connected</h3>
-                                <p class="why-choose-one__text">Products, categories, stock, orders, receipts, and branch users stay connected through the backend.</p>
+                                <h3 class="why-choose-one__title">{{ $homepageFeatures[3]['title'] }}</h3>
+                                <p class="why-choose-one__text">{{ $homepageFeatures[3]['description'] }}</p>
                             </div>
                         </div>
                     </li>
@@ -1391,7 +1405,7 @@
                                     <div class="footer-widget-two__about-logo">
                                         <a href="{{ route('home_page') }}"><img src="{{ $brandLogoUrl }}" alt="{{ $brandName }}"></a>
                                     </div>
-                                    <p class="footer-widget-two__about-text">Order fresh ONJECASA products online, manage your cart, checkout, and return for order history.</p>
+                                    <p class="footer-widget-two__about-text">Order ONJECASA products online, manage your cart, checkout, and return for order history.</p>
                                     <form class="footer-widget-two__form" method="GET" action="{{ route('product_page') }}">
                                         <div class="footer-widget-two__input">
                                             <input type="search" name="search" placeholder="Search products">
@@ -1408,7 +1422,7 @@
                                         <li><a href="{{ route('product_page') }}">Groceries</a></li>
                                         <li><a href="{{ route('product_page') }}">Beverages</a></li>
                                         <li><a href="{{ route('product_page') }}">Household</a></li>
-                                        <li><a href="{{ route('product_page') }}">Fresh Produce</a></li>
+                                        <li><a href="{{ route('product_page') }}">Packaged Goods</a></li>
                                     </ul>
                                 </div>
                             </div>
@@ -1507,10 +1521,9 @@
             </ul><!-- /.mobile-nav__contact -->
             <div class="mobile-nav__top">
                 <div class="mobile-nav__social">
-                    <a href="#" class="fab fa-twitter"></a>
-                    <a href="#" class="fab fa-facebook-square"></a>
-                    <a href="#" class="fab fa-pinterest-p"></a>
-                    <a href="#" class="fab fa-instagram"></a>
+                    @if($contactSettings?->twitter_link)<a href="{{ $contactSettings->twitter_link }}" class="fab fa-twitter" aria-label="Twitter" rel="noopener" target="_blank"></a>@endif
+                    @if($contactSettings?->facebook_link)<a href="{{ $contactSettings->facebook_link }}" class="fab fa-facebook-square" aria-label="Facebook" rel="noopener" target="_blank"></a>@endif
+                    @if($contactSettings?->instagram_link)<a href="{{ $contactSettings->instagram_link }}" class="fab fa-instagram" aria-label="Instagram" rel="noopener" target="_blank"></a>@endif
                 </div><!-- /.mobile-nav__social -->
             </div><!-- /.mobile-nav__top -->
 
@@ -1550,7 +1563,7 @@
                             <div class="content-box">
                                 <h4>About Us</h4>
                                 <div class="inner-text">
-                                    <p>ONJECASA serves groceries, fresh produce, household goods, delivery orders, and bulk orders from a backend-managed catalog.
+                                    <p>ONJECASA serves groceries, household goods, delivery orders, and bulk orders from a backend-managed catalog.
                                     </p>
                                 </div>
                             </div>
@@ -1597,13 +1610,13 @@
                             <div class="thm-social-link1">
                                 <ul class="social-box list-unstyled">
                                     <li>
-                                        <a href="#"><i class="icon-facebook-app-symbol" aria-hidden="true"></i></a>
+                                        @if($contactSettings?->facebook_link)<a href="{{ $contactSettings->facebook_link }}" aria-label="Facebook" rel="noopener" target="_blank"><i class="fab fa-facebook-square" aria-hidden="true"></i></a>@endif
                                     </li>
                                     <li>
-                                        <a href="#"><i class="icon-twitter" aria-hidden="true"></i></a>
+                                        @if($contactSettings?->twitter_link)<a href="{{ $contactSettings->twitter_link }}" aria-label="Twitter" rel="noopener" target="_blank"><i class="fab fa-twitter" aria-hidden="true"></i></a>@endif
                                     </li>
                                     <li>
-                                        <a href="#"><i class="icon-instagram" aria-hidden="true"></i></a>
+                                        @if($contactSettings?->instagram_link)<a href="{{ $contactSettings->instagram_link }}" aria-label="Instagram" rel="noopener" target="_blank"><i class="fab fa-instagram" aria-hidden="true"></i></a>@endif
                                     </li>
                                     <li>
                                         <a href="#"><i class="icon-pinterest" aria-hidden="true"></i></a>

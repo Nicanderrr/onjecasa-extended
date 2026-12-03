@@ -1,7 +1,7 @@
 @extends('Frontend.layout')
 
 @section('title', 'Contact - ONJECASA')
-@section('meta_description', 'Contact ONJECASA for pickup, delivery, bulk shopping, group products, office supplies, and fresh supermarket orders in Accra.')
+@section('meta_description', 'Contact ONJECASA for pickup, delivery, bulk shopping, group products, office supplies, and supermarket orders in Accra.')
 
 @push('styles')
     <link href="{{ asset('themes/zabaga/assets/css/module-css/page-header.css') }}" rel="stylesheet">
@@ -435,11 +435,11 @@
 @php
     $settings = $settings ?? \App\Models\ContactSetting::getSettings();
     $branches = $branches ?? collect();
-    $phone = $settings->business_number ?: '+233 57 833 9542';
+    $phone = $settings->business_number ?? '';
     $whatsapp = $settings->whatsapp_number ?: $phone;
     $whatsappLink = $settings->whatsapp_link ?: 'https://wa.me/' . preg_replace('/\D+/', '', $whatsapp);
-    $email = $settings->form_email ?: 'orders@onjecasa.test';
-    $address = $settings->office_address ?: 'Nii Okaiman West Main Road, Greater Accra';
+    $email = $settings->form_email ?? '';
+    $address = $settings->office_address ?? '';
     $headerImage = !empty($settings->header_image)
         ? asset('storage/' . $settings->header_image)
         : asset('themes/zabaga/assets/images/resources/contact-one-img-1.png');
@@ -488,9 +488,9 @@
         <div class="container">
             <div class="section-title text-center sec-title-animation animation-style1">
                 <div class="section-title__tagline-box">
-                    <span class="section-title__tagline">Talk To ONJECASA</span>
+                    <a class="section-title__tagline" href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}">Talk To ONJECASA</a>
                 </div>
-                <h2 class="section-title__title title-animation">Pickup, Delivery,<br> <span>Group Orders.</span></h2>
+                <h2 class="section-title__title title-animation">{{ $settings->header_title_line1 }}<br> <span>{{ $settings->header_title_line2 }}</span></h2>
             </div>
             <div class="onjecasa-contact-grid">
                 <div class="onjecasa-contact-card">

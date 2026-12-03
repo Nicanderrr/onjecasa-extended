@@ -1,3 +1,4 @@
+<script src="{{ asset('js/scan-feedback.js') }}"></script>
 <style>
   .barcode-input-action {
     display: flex;
@@ -185,7 +186,7 @@
   let zxingControls = null;
   let continuousCameraScan = false;
   let lastCameraCode = '';
-  let lastCameraScanAt = 0;
+  let cameraMissingSince = null;
 
   function setStatus(message, state = '') {
     status.textContent = message;
@@ -211,21 +212,28 @@
       return false;
     }
 
-    const now = Date.now();
-    if (continuousCameraScan && cleanCode === lastCameraCode && now - lastCameraScanAt < 1500) {
+    cameraMissingSince = null;
+    if (continuousCameraScan && cleanCode === lastCameraCode) {
+      // Latch the code until it leaves the frame, even on a slow camera.
       return false;
     }
 
     lastCameraCode = cleanCode;
-    lastCameraScanAt = now;
     applyBarcodeToTarget(activeTarget, cleanCode);
-    setStatus(continuousCameraScan ? `Scanned ${cleanCode}. Move the next product into view.` : `Scanned ${cleanCode}.`, 'success');
+    const scanState = activeTarget.dataset.scanState || 'success';
+    const scanMessage = activeTarget.dataset.scanMessage || `Scanned ${cleanCode}.`;
+    setStatus(scanMessage + (continuousCameraScan ? ' Move the barcode out of view before scanning another unit.' : ''), scanState);
 
     if (!continuousCameraScan) {
       setTimeout(closeScanner, 450);
     }
 
     return true;
+  }
+
+  function cameraHasNoBarcode() {
+    if (cameraMissingSince === null) cameraMissingSince = Date.now();
+    if (Date.now() - cameraMissingSince >= 900) lastCameraCode = '';
   }
 
   function applyBarcodeToTarget(target, code) {
@@ -392,6 +400,7 @@
       video,
       (result) => {
         if (!result) {
+          cameraHasNoBarcode();
           return;
         }
 
@@ -439,6 +448,7 @@
 
     try {
       const barcodes = await detector.detect(video);
+      if (barcodes.length === 0) cameraHasNoBarcode();
       if (barcodes.length > 0 && handleDetectedCode(barcodes[0].rawValue) && !continuousCameraScan) {
         return;
       }
@@ -457,7 +467,7 @@
     modal.setAttribute('aria-hidden', 'false');
     continuousCameraScan = activeTarget.hasAttribute('data-barcode-camera-continuous');
     lastCameraCode = '';
-    lastCameraScanAt = 0;
+    cameraMissingSince = null;
     fallbackReader.innerHTML = '';
     setStatus('Starting camera...');
 
@@ -499,7 +509,7 @@
     fallbackReader.innerHTML = '';
     continuousCameraScan = false;
     lastCameraCode = '';
-    lastCameraScanAt = 0;
+    cameraMissingSince = null;
     modal.classList.remove('is-open');
     modal.setAttribute('aria-hidden', 'true');
     setStatus('Camera is not active.');

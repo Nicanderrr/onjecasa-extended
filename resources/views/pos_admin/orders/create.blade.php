@@ -467,8 +467,9 @@
         <i class="bi bi-upc-scan" aria-hidden="true"></i>
         <input id="barcode_scan" type="text" class="form-control" inputmode="numeric" autocomplete="off" placeholder="Scan barcode or type SKU and press Enter" data-hardware-barcode-capture data-barcode-camera-continuous>
       </div>
-      <div class="pos-scan-status" id="barcode_scan_status">Ready for continuous barcode scans.</div>
+      <div class="pos-scan-status" id="barcode_scan_status" role="status" aria-live="polite" aria-atomic="true">Ready for continuous barcode scans.</div>
     </div>
+      <button type="button" class="btn btn-outline-secondary" data-test-scan-sound>Test scan sound</button>
     <button type="button" class="btn btn-outline-secondary" data-open-barcode-camera data-barcode-target="#barcode_scan">
       <i class="bi bi-camera-video"></i> Open Camera Scanner
     </button>
@@ -580,13 +581,17 @@
           <span><i class="bi bi-credit-card"></i></span>
           <div>
             <strong>Checkout</strong>
-            <small>Walk-in customer and payment summary.</small>
+            <small>Customer and payment summary.</small>
           </div>
         </div>
       </div>
 
       <div class="pos-order-panel-body">
-        <input type="hidden" name="customer_name" value="Walk-in">
+        <div class="form-group mb-3">
+          <label class="mb-2">Customer Name</label>
+          <input class="form-control" name="customer_name" value="{{ old('customer_name') }}" placeholder="Enter customer name" autocomplete="name" required>
+          <div class="form-hint">Use the customer name so this sale is counted in Clients.</div>
+        </div>
 
         <div class="form-group mb-3">
           <label class="mb-2">Customer Phone <span class="text-muted">(optional)</span></label>
@@ -732,6 +737,8 @@
 
   function setScanStatus(message, state = '') {
     barcodeStatus.textContent = message;
+    if (barcodeInput) { barcodeInput.dataset.scanState = state; barcodeInput.dataset.scanMessage = message; }
+    if (state === 'success' || state === 'error') window.ScanFeedback?.play(state);
     barcodeStatus.classList.toggle('is-success', state === 'success');
     barcodeStatus.classList.toggle('is-error', state === 'error');
   }
@@ -840,7 +847,14 @@
       .find((row) => !row.querySelector('.item-product').value) || null;
   }
 
+  let lastAcceptedCode = '';
+  let lastAcceptedAt = 0;
   function addBarcodeProduct(code) {
+    const now = Date.now();
+    if (code === lastAcceptedCode && now - lastAcceptedAt < 350) {
+      setScanStatus('Rapid duplicate scan ignored. Check the displayed quantity before scanning again.', 'error');
+      return;
+    }
     const option = productOptionByBarcode(code);
 
     if (!option) {
@@ -858,6 +872,11 @@
     if (row) {
       const qtyInput = row.querySelector('.item-qty');
       const stock = Number(selectedOption(row).dataset.stock || 0);
+      if (Number(qtyInput.value || 0) >= stock) {
+        setScanStatus('Available stock is already in the order. Quantity was not increased.', 'error');
+        return;
+      }
+      lastAcceptedCode = code; lastAcceptedAt = now;
       const nextQty = Math.min(stock, Number(qtyInput.value || 0) + 1);
       qtyInput.value = nextQty;
       recalcRow(row);
@@ -865,6 +884,7 @@
       return;
     }
 
+    lastAcceptedCode = code; lastAcceptedAt = now;
     row = firstEmptyRow() || addEmptyRow();
     row.querySelector('.item-product').value = option.value;
     row.querySelector('.item-qty').value = 1;

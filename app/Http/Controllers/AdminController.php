@@ -19,9 +19,7 @@ class AdminController extends Controller
     public function showNewOrders()
     {
         // Fetch orders from the order_product table
-        $orders = OrderProduct::with('user')
-            ->when(BranchContext::activeId(), fn ($query, $branchId) => $query->where('branch_id', $branchId))
-            ->get();
+        $orders = OrderProduct::with('user')->latest()->get();
 
         $userIds = $orders->pluck('user_id')->unique(); // Get unique user IDs from orders
         $users = User::whereIn('id', $userIds)->get();  // Fetch users based on those IDs
@@ -40,9 +38,7 @@ class AdminController extends Controller
     public function showAllOrders()
     {
         // Fetch orders from the order_product table
-        $orders = DB::table('order_products')
-            ->when(BranchContext::activeId(), fn ($query, $branchId) => $query->where('branch_id', $branchId))
-            ->get();
+        $orders = DB::table('order_products')->orderByDesc('created_at')->get();
         return view('backend.allOrders', compact('orders'));
     }
 
@@ -77,7 +73,6 @@ class AdminController extends Controller
         ]);
         
         $order = OrderProduct::query()
-            ->when(BranchContext::activeId(), fn ($query, $branchId) => $query->where('branch_id', $branchId))
             ->find($id);
         if ($order) {
             $order->status = $request->status;
@@ -102,7 +97,6 @@ class AdminController extends Controller
         
         // Update status for all items with this order_id
         $updated = OrderProduct::where('order_id', $orderId)
-            ->when(BranchContext::activeId(), fn ($query, $branchId) => $query->where('branch_id', $branchId))
             ->update(['status' => $request->status, 'delivery_status' => $request->status]);
         if ($updated) {
             Order::whereKey($orderId)->update(['delivery_status' => $request->status]);
@@ -129,7 +123,6 @@ class AdminController extends Controller
         $updated = 0;
         foreach ($request->order_ids as $orderId) {
             $result = OrderProduct::where('id', $orderId)
-                ->when(BranchContext::activeId(), fn ($query, $branchId) => $query->where('branch_id', $branchId))
                 ->update(['status' => $request->status, 'delivery_status' => $request->status]);
             if ($result) {
                 $line = OrderProduct::find($orderId);

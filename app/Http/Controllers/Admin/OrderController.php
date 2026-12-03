@@ -27,7 +27,7 @@ class OrderController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $base = $request->validate([
-            'customer_name' => ['nullable', 'string', 'max:255'],
+            'customer_name' => ['required', 'string', 'max:255'],
             'customer_phone' => ['nullable', 'string', 'max:30'],
             'payment_method' => ['required', 'in:Cash,Mobile Money'],
             'paystack_reference' => ['nullable', 'string', 'max:255'],
@@ -126,7 +126,7 @@ class OrderController extends Controller
                 'code' => 'ORD-' . now()->format('YmdHis') . '-' . random_int(100, 999),
                 'source_uuid' => (string) Str::uuid(),
                 'source_system' => (string) config('offline_pos.source_id'),
-                'customer_name' => $base['customer_name'] ?? 'Walk-in',
+                'customer_name' => $base['customer_name'],
                 'customer_phone' => $customerPhone,
                 'receipt_token' => $receiptToken,
                 'cashier_user_id' => auth()->id(),
@@ -178,7 +178,7 @@ class OrderController extends Controller
             'auditable_type' => 'order',
             'auditable_id' => $orderId,
             'properties' => [
-                'customer_name' => $base['customer_name'] ?? 'Walk-in',
+                'customer_name' => $base['customer_name'],
                 'payment_method' => $base['payment_method'],
                 'item_count' => count($items),
             ],
