@@ -1,0 +1,5 @@
+PHP: bundled license.txt and readme-redist-bins.txt in runtime/php.
+MariaDB: bundled COPYING and third-party notices in runtime/mysql.
+MariaDB source: https://archive.mariadb.org/mariadb-11.4.14/source/
+Composer dependency licenses are included in app/vendor.
+Inno Setup compiler: https://jrsoftware.org/

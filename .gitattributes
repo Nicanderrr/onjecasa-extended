@@ -8,3 +8,59 @@
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
 outputs/windows-installer-20261203-102825/ONJECASA-Setup.exe filter=lfs diff=lfs merge=lfs -text
+
+"outputs/installer-tools/inno-setup.exe" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-tools/mariadb.zip" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-102825/ONJECASA-Setup.exe" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-102825/payload/runtime/php/icudt71.dll" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-102825/payload/runtime/php/icudt72.dll" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-102825/payload/runtime/php/php8ts.dll" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-102825/payload/runtime/php/ext/php_fileinfo.dll" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-102825/payload/runtime/php/ext/php_gd.dll" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-102825/payload/runtime/mysql/bin/server.dll" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-102825/payload/runtime/mysql/bin/server.lib" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-102825/payload/runtime/mysql/bin/server.pdb" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-102825/payload/runtime/mysql/lib/server.lib" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-102825/payload/app/vendor/laravel/pint/builds/pint" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-102825/payload/app/public/images/GF images/G.JPG" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-102825/payload/app/public/backend/src/assets/css/icons/tabler-icons/fonts/tabler-icons.svg" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-102825/payload/app/public/aigocy/assets/images/video/hero.mp4" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-101716/payload/runtime/php/icudt71.dll" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-101716/payload/runtime/php/icudt72.dll" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-101716/payload/runtime/php/php8ts.dll" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-101716/payload/runtime/php/ext/php_fileinfo.dll" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-101716/payload/runtime/php/ext/php_gd.dll" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-101716/payload/runtime/mysql/bin/server.dll" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-101716/payload/runtime/mysql/bin/server.lib" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-101716/payload/runtime/mysql/bin/server.pdb" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-101716/payload/runtime/mysql/lib/server.lib" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-101716/payload/data/mysql/ibdata1" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-101716/payload/data/mysql/ib_logfile0" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-101716/payload/data/mysql/undo001" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-101716/payload/data/mysql/undo002" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-101716/payload/data/mysql/undo003" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-101716/payload/app/vendor/laravel/pint/builds/pint" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-101716/payload/app/public/images/GF images/G.JPG" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-101716/payload/app/public/backend/src/assets/css/icons/tabler-icons/fonts/tabler-icons.svg" filter=lfs diff=lfs merge=lfs -text
+"outputs/windows-installer-20261203-101716/payload/app/public/aigocy/assets/images/video/hero.mp4" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-tools/inno/ISIDE.exe" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-tools/inno/Setup.e64" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-tools/inno/SetupCustomStyle.e32" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-tools/inno/SetupCustomStyle.e64" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-tools/inno/unins000.exe" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-tools/mariadb/mariadb-11.4.14-winx64/bin/mariabackup.exe" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-tools/mariadb/mariadb-11.4.14-winx64/bin/mariadb-backup.exe" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-tools/mariadb/mariadb-11.4.14-winx64/bin/server.dll" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-tools/mariadb/mariadb-11.4.14-winx64/bin/server.lib" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-tools/mariadb/mariadb-11.4.14-winx64/bin/server.pdb" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-tools/mariadb/mariadb-11.4.14-winx64/lib/server.lib" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-smoke-20261203-final/data/mysql/ibdata1" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-smoke-20261203-final/data/mysql/ib_logfile0" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-smoke-20261203-final/data/mysql/undo001" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-smoke-20261203-final/data/mysql/undo002" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-smoke-20261203-final/data/mysql/undo003" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-smoke-20261203/data/mysql/ibdata1" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-smoke-20261203/data/mysql/ib_logfile0" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-smoke-20261203/data/mysql/undo001" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-smoke-20261203/data/mysql/undo002" filter=lfs diff=lfs merge=lfs -text
+"outputs/installer-smoke-20261203/data/mysql/undo003" filter=lfs diff=lfs merge=lfs -text

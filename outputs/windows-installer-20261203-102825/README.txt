@@ -7,4 +7,4 @@ This is the tested installer built on 2026-12-03 before the later product-deleti
 The installer starts with an empty catalog and creates ONJECASA and Sync desktop shortcuts. First-time setup creates your administrator account. Configure the hosted branch and sync token, then import products manually.
 
 The executable is unsigned. ONJECASA-Setup.sha256 contains its SHA256 checksum.
-Only the clean distributable is published. Build payloads, test databases, local settings and temporary files are excluded.
+The surrounding outputs folder also contains development tools, test databases, generated settings and temporary builds, published at the owner's explicit request. Use this EXE for installation; do not deploy the test payload directories.

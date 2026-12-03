@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Print Business Card</title>
+<style>
+ @page{size:91mm 61mm;margin:0}*{box-sizing:border-box}body{margin:0;font:16px system-ui;background:#eeeae0}aside{max-width:700px;margin:24px auto;padding:20px}button{padding:12px 20px;background:#173b32;color:white;border:0;border-radius:6px;cursor:pointer}.side{width:91mm;height:61mm;margin:20px auto;break-after:page}.side:last-child{break-after:auto}.side img{display:block;width:91mm;height:61mm}@media print{aside{display:none}body{background:white}.side{margin:0}html,body{width:91mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style></head><body><aside><h1>Print your business card</h1><p>Two pages: front and back, each 91 × 61 mm with 3 mm bleed. Ask your printer to trim to 85 × 55 mm. Choose 100% scale, no margins, and turn off browser headers and footers. Enable background graphics. For professional printing, the downloadable SVG artwork is also available.</p><button onclick="window.print()">Print / Save as PDF</button></aside>
+@foreach(['front','back'] as $side)<section class="side"><img src="{{ route('superadmin.business-card.artwork', $side) }}" alt="{{ ucfirst($side) }} of business card"></section>@endforeach
+</body></html>

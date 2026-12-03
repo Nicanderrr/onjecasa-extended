@@ -1,0 +1,6 @@
+[Thu Dec  3 10:54:10 2026] PHP 8.3.30 Development Server (http://127.0.0.1:8000) started
+[Thu Dec  3 10:54:11 2026] 127.0.0.1:57119 Accepted
+[Thu Dec  3 10:54:11 2026] 127.0.0.1:57119 Closed without sending a request; it was probably just an unused speculative preconnection
+[Thu Dec  3 10:54:11 2026] 127.0.0.1:57119 Closing
+[Thu Dec  3 10:54:11 2026] 127.0.0.1:57120 Accepted
+[Thu Dec  3 10:54:11 2026] 127.0.0.1:57120 Closing

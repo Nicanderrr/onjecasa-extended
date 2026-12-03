@@ -1,0 +1,5 @@
+[Thu Dec 3 10:26:46 2026] 127.0.0.1:55351 [GET] URI: /up
+[Thu Dec 3 10:27:40 2026] 127.0.0.1:55467 [GET] URI: /login
+[Thu Dec 3 10:27:42 2026] 127.0.0.1:55471 [POST] URI: /login
+[Thu Dec 3 10:27:43 2026] 127.0.0.1:55477 [GET] URI: /superadmin
+[Thu Dec 3 10:27:46 2026] 127.0.0.1:55483 [GET] URI: /pos-admin/products

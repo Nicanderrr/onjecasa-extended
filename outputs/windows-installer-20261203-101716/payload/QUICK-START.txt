@@ -1,0 +1,30 @@
+ONJECASA for Windows 10/11 (64-bit)
+
+Install while signed into the Windows account that will use the shop.
+The app includes PHP and a private MariaDB database. XAMPP is not required.
+
+1. Run ONJECASA-Setup.exe and keep the desktop shortcuts selected.
+2. On the final page, choose to set up and open ONJECASA.
+3. Enter the shop name, branch code, administrator name/email and a new password.
+   Use the same branch code as your hosted shop.
+4. Enter the shared sync token supplied by your installer. It may be left blank
+   initially, but Sync cannot upload sales until it matches the hosted token.
+5. Sign in, open Products, and use Import Products to load your catalog backup.
+
+ONJECASA opens the shop at http://127.0.0.1:8000/login.
+Sync uploads pending sales when internet is available and shows the result.
+No product catalog, sales, customers or personal credentials are bundled.
+Paystack keys are not bundled; configure them separately before taking payments.
+
+To stop the background services, first finish sales and syncing, then choose
+Stop ONJECASA from the Windows Start menu. Services also stop at shutdown.
+After restarting the PC, double-click ONJECASA again.
+
+Installation location: %LOCALAPPDATA%\ONJECASA
+Local database: data\mysql
+Application settings: app\.env
+Keep backups of the entire installation after safely stopping ONJECASA.
+Uninstalling preserves the database, configuration and files created by users.
+An installer does not transfer data automatically to another Windows account.
+
+Do not run two copies of the app on the same PC at once. Port 8000 must be free.
