@@ -30,7 +30,7 @@ class ProductSheetTest extends TestCase
     public function test_sheet_saves_multiple_products_and_keeps_images(): void
     {
         $data = $this->setupSheet();
-        $this->get(route('pos.admin.products.sheet'))->assertOk()->assertSee('00123')->assertSee('Save Changes');
+        $this->get(route('pos.admin.products.sheet'))->assertOk()->assertSee('00123')->assertSee('Save Changes')->assertSee('js/product-sheet.js?v=')->assertSee('The product editor could not load.');
         $data['rows'][0]['stock'] = 25;
         $data['rows'][1]['cost_price'] = '3.25';
         $data['rows'][1]['price'] = '6.50';

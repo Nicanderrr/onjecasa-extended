@@ -114,4 +114,7 @@
             refresh();
         }
     });
+    sheet.dataset.ready = 'true';
+    message.textContent = '';
+    refresh();
 })();
