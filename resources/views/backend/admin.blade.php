@@ -106,7 +106,6 @@
 @endsection
 
 @push('scripts')
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -119,27 +118,13 @@
       });
     });
 
-    if (window.jQuery) {
-      $(function() {
-        $(document).on('click', '#delete, [data-confirm-delete]', function(e) {
-          e.preventDefault();
-          var link = $(this).attr('href');
-          Swal.fire({
-            title: 'Delete this record?',
-            text: 'This action cannot be undone.',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#2563eb',
-            cancelButtonColor: '#6c757d',
-            confirmButtonText: 'Yes, delete it'
-          }).then((result) => {
-            if (result.isConfirmed && link) {
-              window.location.href = link;
-            }
-          });
-        });
-      });
-    }
+    document.addEventListener('click', function (event) {
+      var link = event.target.closest('a#delete, a[data-confirm-delete]');
+      if (!link) return;
+      if (!window.confirm('Delete this record? This action cannot be undone.')) {
+        event.preventDefault();
+      }
+    });
 
     @if(Session::has('message'))
       var type = "{{ Session::get('alert-type','info') }}";

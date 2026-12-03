@@ -533,21 +533,32 @@ class ProductCrudController extends Controller
         return redirect()->route('pos.admin.products.index', $this->productIndexQuery($request))->with('success', 'Product Updated');
     }
 
-    public function destroy(int $id): RedirectResponse
+    public function destroy(Request $request, int $id): RedirectResponse
     {
-        $product = BranchContext::scope(DB::table('pos_products'))->where('id', $id)->first();
-        if ($product && $product->branch_id && $product->code) {
-            BranchProductSync::markRemoved((int) $product->branch_id, (string) $product->code, auth()->id());
-        }
+        return DB::transaction(function () use ($request, $id) {
+            $product = BranchContext::scope(DB::table('pos_products'))->where('id', $id)->lockForUpdate()->first();
+            abort_unless($product, 404);
+            $redirect = redirect()->route('pos.admin.products.index', $this->productIndexQuery($request));
 
-        BranchContext::scope(DB::table('pos_products'))->where('id', $id)->delete();
-        AuditTrail::record('product_deleted', 'Deleted product ' . ($product->name ?? '#' . $id), [
-            'auditable_type' => 'product',
-            'auditable_id' => $id,
-            'properties' => ['product' => $product ? (array) $product : null],
-        ]);
+            // Receipts and pending offline uploads still require this product record.
+            if (DB::table('pos_order_items')->where('product_id', $id)->exists()) {
+                return $redirect->with('error', 'This product cannot be deleted because it appears in sales history. Its record is needed for receipts and sales synchronization.');
+            }
 
-        return redirect()->route('pos.admin.products.index')->with('success', 'Deleted');
+            DB::table('pos_products')->where('id', $id)->delete();
+            if ($product->branch_id && $product->code) {
+                BranchProductSync::markRemoved((int) $product->branch_id, (string) $product->code, auth()->id());
+            }
+            // Keep the website listing, but remove its obsolete POS reference.
+            DB::table('product_pages')->where('pos_product_id', $id)->update(['pos_product_id' => null]);
+            AuditTrail::record('product_deleted', 'Deleted product ' . $product->name, [
+                'auditable_type' => 'product',
+                'auditable_id' => $id,
+                'properties' => ['product' => (array) $product],
+            ]);
+
+            return $redirect->with('success', 'Product deleted successfully.');
+        });
     }
 
     private function makeUniqueCode(string $name, int $branchId): string

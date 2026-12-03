@@ -17,6 +17,9 @@
 
 @section('content')
 <div class="entity-page">
+  @if(session('error'))
+    <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
+  @endif
   <section class="row g-2 dashboard-metrics entity-metrics" aria-label="Product metrics">
     <div class="col-12 col-md-3">
       <article class="metric-card metric-primary">
@@ -141,7 +144,7 @@
                   <a href="{{ route('pos.admin.products.edit', ['product' => $prod->id] + request()->only(['page', 'q'])) }}" class="btn btn-sm btn-outline-primary" title="Edit {{ $prod->name }}" aria-label="Edit {{ $prod->name }}">
                     <i class="bi bi-pencil-square"></i>
                   </a>
-                  <form method="POST" action="{{ route('pos.admin.products.destroy', $prod->id) }}">
+                  <form onsubmit="return window.confirm('Delete this product?')" method="POST" action="{{ route('pos.admin.products.destroy', ['product' => $prod->id] + request()->only(['page', 'q'])) }}">
                     @csrf
                     @method('DELETE')
                     <button class="btn btn-sm btn-outline-danger" title="Delete {{ $prod->name }}" aria-label="Delete {{ $prod->name }}">
