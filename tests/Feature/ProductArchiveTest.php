@@ -93,6 +93,37 @@ class ProductArchiveTest extends TestCase
         $this->assertDatabaseCount('pos_customers', 0);
     }
 
+    public function test_shared_images_count_once_and_unique_images_still_obey_the_limit(): void
+    {
+        $branch = $this->branch('LIMIT');
+        $this->source($branch->id);
+        // A valid padded PNG simulates image size without a large pixel allocation.
+        $path = public_path('assets/admin/img/products/sample.png');
+        file_put_contents($path, file_get_contents($path).str_repeat('x', 600 * 1024));
+        config(['product_archive.max_expanded_mb' => 1]);
+        $archive = ProductArchive::export($branch->id); $this->files[] = $archive;
+        $zip = new ZipArchive; $zip->open($archive);
+        $this->assertSame(3, $zip->numFiles); // one image, manifest and readme
+        $zip->close();
+        $target = $this->branch('TARGETLIMIT');
+        $this->assertSame(1, ProductArchive::import($archive, $target->id));
+
+        // A second distinct image really does exceed the same budget.
+        file_put_contents(public_path('assets/admin/img/products/second.png'), file_get_contents($path).'different');
+        DB::table('pos_products')->insert(['branch_id' => $branch->id, 'code' => 'SECOND', 'name' => 'Second', 'price' => 5, 'stock' => 1, 'image' => 'second.png']);
+        $before = glob(storage_path('app/catalog-*'));
+        try { ProductArchive::export($branch->id); $this->fail('Oversize export accepted'); }
+        catch (\RuntimeException $e) { $this->assertStringContainsString('size limit', $e->getMessage()); }
+        $this->assertSame($before, glob(storage_path('app/catalog-*')));
+
+        config(['product_archive.max_expanded_mb' => 2]);
+        $archive = ProductArchive::export($branch->id); $this->files[] = $archive;
+        config(['product_archive.max_expanded_mb' => 1]);
+        try { ProductArchive::import($archive, $target->id); $this->fail('Oversize import accepted'); }
+        catch (\RuntimeException $e) { $this->assertStringContainsString('size limit', $e->getMessage()); }
+        $this->assertDatabaseMissing('pos_products', ['branch_id' => $target->id, 'code' => 'SECOND']);
+    }
+
     public function test_unsafe_archive_does_not_write_products(): void
     {
         $branch = $this->branch('SAFE');

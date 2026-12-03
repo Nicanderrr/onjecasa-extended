@@ -12,7 +12,15 @@ use ZipArchive;
 class ProductArchive
 {
     private const MAX_IMAGE = 10 * 1024 * 1024;
-    private const MAX_TOTAL = 300 * 1024 * 1024;
+    public static function maxExpandedBytes(): int
+    {
+        return max(1, (int) config('product_archive.max_expanded_mb', 2048)) * 1024 * 1024;
+    }
+
+    public static function maxUploadKilobytes(): int
+    {
+        return max(1, (int) config('product_archive.max_upload_mb', 2048)) * 1024;
+    }
 
     public static function export(int $branch): string
     {
@@ -21,18 +29,25 @@ class ProductArchive
         if ($zip->open($path, ZipArchive::OVERWRITE) !== true) { throw new RuntimeException('Could not create the product backup.'); }
         $total = 0;
         $warnings = [];
-        $add = function (?string $relative, bool $pos = false) use ($zip, &$total, &$warnings): ?string {
+        $seen = [];
+        $resolved = [];
+        $add = function (?string $relative, bool $pos = false) use ($zip, &$total, &$warnings, &$seen, &$resolved): ?string {
             if (!$relative) { return null; }
             $file = self::resolveImage($relative, $pos);
             if (!$file) { $warnings[] = 'Image unavailable: '.$relative; return null; }
+            if (isset($resolved[$file])) { return $resolved[$file]; }
             if (filesize($file) > self::MAX_IMAGE) { throw new RuntimeException('A product image exceeds 10 MB. Resize it before exporting.'); }
             $bytes = file_get_contents($file);
             $extension = self::imageExtension($bytes);
-            $total += strlen($bytes);
-            if ($total > self::MAX_TOTAL) { throw new RuntimeException('The catalog images exceed the 300 MB backup limit.'); }
             $name = 'images/'.hash('sha256', $bytes).'.'.$extension;
-            if ($zip->locateName($name) === false) { $zip->addFromString($name, $bytes); }
-            return $name;
+            if (!isset($seen[$name])) {
+                $total += strlen($bytes);
+                if ($total > self::maxExpandedBytes()) { throw new RuntimeException('The catalog exceeds the configured backup size limit. Increase PRODUCT_ARCHIVE_MAX_EXPANDED_MB.'); }
+                // ZipArchive reads the file when closing, without retaining all image bytes in PHP.
+                if (!$zip->addFile($file, $name)) { throw new RuntimeException('Could not add a product image to the backup.'); }
+                $seen[$name] = true;
+            }
+            return $resolved[$file] = $name;
         };
         try {
             $products = [];
@@ -60,8 +75,14 @@ class ProductArchive
             $manifest = ['format' => 'onjecasa-product-catalog', 'version' => 1, 'products' => $products,
                 'categories' => DB::table('pos_categories')->where('branch_id', $branch)->get(['code', 'name'])->map(fn ($c) => (array) $c)->all(),
                 'warnings' => array_values(array_unique($warnings))];
-            $zip->addFromString('catalog.json', json_encode($manifest, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
-            $zip->addFromString('README.txt', "ONJECASA product-only backup. Import through Products > Import Products > Product backup.\nNo sales, customers or credentials are included.\n".implode("\n", $warnings));
+            $json = json_encode($manifest, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT);
+            $readme = "ONJECASA product-only backup. Import through Products > Import Products > Product backup.\nNo sales, customers or credentials are included.\n".implode("\n", $warnings);
+            if (strlen($json) > 20 * 1024 * 1024 || strlen($readme) > 20 * 1024 * 1024 || count($seen) + 2 > 20000
+                || $total + strlen($json) + strlen($readme) > self::maxExpandedBytes()) {
+                throw new RuntimeException('The catalog exceeds the configured backup size or record limit.');
+            }
+            $zip->addFromString('catalog.json', $json);
+            $zip->addFromString('README.txt', $readme);
             if (!$zip->close()) { throw new RuntimeException('Could not finish the product backup.'); }
             return $path;
         } catch (\Throwable $e) { $zip->close(); @unlink($path); throw $e; }
@@ -77,7 +98,7 @@ class ProductArchive
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $stat = $zip->statIndex($i);
                 $total += $stat['size'];
-                if ($total > self::MAX_TOTAL || $zip->numFiles > 20000 || $stat['size'] > 20 * 1024 * 1024) {
+                if ($total > self::maxExpandedBytes() || $zip->numFiles > 20000 || $stat['size'] > 20 * 1024 * 1024) {
                     throw new RuntimeException('This backup exceeds the import size limit.');
                 }
                 if (!preg_match('~^(catalog\.json|README\.txt|images/[a-f0-9]{64}\.(png|jpg|gif|webp|svg))$~D', $stat['name'])) {
@@ -114,21 +135,25 @@ class ProductArchive
                 $bytes = $zip->getFromName($name);
                 $ext = self::imageExtension($bytes);
                 if ($ext !== pathinfo($name, PATHINFO_EXTENSION)) { throw new RuntimeException('A product image has an invalid extension.'); }
-                $images[$name] = $bytes;
+                $images[$name] = true;
             };
             foreach ($data['products'] as $row) {
                 $checkImage($row['image'] ?? null);
                 $checkImage($row['website']['picture'] ?? null);
                 foreach ($row['website']['gallery'] ?? [] as $image) { $checkImage($image['image']); }
             }
-            $save = function (?string $name, bool $pos = false) use (&$written, $images): ?string {
+            $save = function (?string $name, bool $pos = false) use (&$written, $zip): ?string {
                 if (!$name) { return null; }
                 $filename = Str::uuid().'.'.pathinfo($name, PATHINFO_EXTENSION);
                 $relative = $pos ? 'assets/admin/img/products/'.$filename : 'uploads/catalog/'.$filename;
                 $target = $pos ? public_path($relative) : storage_path('app/public/'.$relative);
                 if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0755, true) && !is_dir(dirname($target))) { throw new RuntimeException('Cannot create the product image folder.'); }
-                if (file_put_contents($target, $images[$name]) === false) { throw new RuntimeException('Cannot save a product image.'); }
                 $written[] = $target;
+                $stream = $zip->getStream($name);
+                if (!$stream) { throw new RuntimeException('Cannot read a product image.'); }
+                try {
+                    if (file_put_contents($target, $stream) !== $zip->statName($name)['size']) { throw new RuntimeException('Cannot save a product image.'); }
+                } finally { fclose($stream); }
                 return $pos ? $filename : $relative;
             };
             DB::transaction(function () use ($data, $branch, $replaceStock, $save) {

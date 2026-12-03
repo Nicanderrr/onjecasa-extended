@@ -15,7 +15,7 @@
     <p>Restore a ZIP created with <strong>Export Products + Images</strong>. Products are matched by code in the selected branch. Prices, descriptions, categories and available images are restored. Other products and sales are kept.</p>
     <form method="POST" action="{{ route('pos.admin.products.backup.import') }}" enctype="multipart/form-data">
       @csrf
-      <label for="product_archive">Product backup ZIP (up to 200 MB)</label>
+      <label for="product_archive">Product backup ZIP (up to {{ number_format(\App\Support\ProductArchive::maxUploadKilobytes() / 1024) }} MB; server upload limits also apply)</label>
       <input id="product_archive" class="form-control mb-3" type="file" name="archive" accept=".zip" required>
       @error('archive') <p class="text-danger" role="alert">{{ $message }}</p> @enderror
       <label class="form-check mb-3"><input class="form-check-input" type="checkbox" name="replace_stock" value="1" {{ old('replace_stock') ? 'checked' : '' }}> <span class="form-check-label">Also replace stock quantities for existing products. New products always use the backup's stock.</span></label>

@@ -24,7 +24,7 @@ class ProductArchiveController extends Controller
 
     public function import(Request $request)
     {
-        $request->validate(['archive' => 'required|file|mimes:zip|max:204800', 'replace_stock' => 'nullable|boolean']);
+        $request->validate(['archive' => 'required|file|mimes:zip|max:'.ProductArchive::maxUploadKilobytes(), 'replace_stock' => 'nullable|boolean']);
         $branch = BranchContext::activeId();
         if (!$branch) { throw ValidationException::withMessages(['archive' => 'Select one branch before importing.']); }
         try {
