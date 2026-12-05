@@ -582,6 +582,13 @@
           <input class="form-control" name="customer_name" value="{{ old('customer_name') }}" placeholder="Enter customer name" autocomplete="name" required>
         </div>
 
+        <div id="cash_received_group" class="form-group mb-3">
+          <label class="mb-2 fw-bold">Cash Received</label>
+          <input class="form-control" type="number" min="0" step="0.01" name="amount_received" id="amount_received" value="{{ old('amount_received') }}" inputmode="decimal" placeholder="0.00">
+          <div class="form-hint">Change Due: <strong id="change_due_text">GHC 0.00</strong></div>
+          @error('amount_received')<div class="text-danger small">{{ $message }}</div>@enderror
+        </div>
+
         <div class="form-group mb-3">
           <label class="mb-2 fw-bold">Customer Phone <span class="text-muted fw-normal">(optional)</span></label>
           <input class="form-control" name="customer_phone" value="{{ old('customer_phone') }}" placeholder="024 123 4567 or +233241234567" inputmode="tel">
@@ -633,6 +640,18 @@ document.addEventListener('DOMContentLoaded', function () {
   const defaultImage = @json($defaultImage);
   const subtotalText = document.getElementById('saleSubtotal');
   const grandTotalText = document.getElementById('saleGrandTotal');
+  const paymentMethod = document.querySelector('[name="payment_method"]');
+  const amountReceived = document.getElementById('amount_received');
+  const changeDue = document.getElementById('change_due_text');
+  function refreshCash() {
+    const isCash = paymentMethod.value.toLowerCase() === 'cash';
+    document.getElementById('cash_received_group').hidden = !isCash;
+    amountReceived.required = isCash;
+    changeDue.textContent = money(Math.max(0, Number(amountReceived.value || 0) - Number(grandTotalText.textContent.replace(/[^0-9.]/g, '') || 0)));
+  }
+  paymentMethod.addEventListener('change', refreshCash);
+  amountReceived.addEventListener('input', refreshCash);
+  refreshCash();
   const itemsCountText = document.getElementById('saleItemsCount');
   const helper = document.getElementById('saleHelper');
   const barcodeInput = document.getElementById('barcode_scan');
@@ -690,6 +709,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     subtotalText.textContent = money(total);
     grandTotalText.textContent = money(total);
+    refreshCash();
     itemsCountText.textContent = items;
     helper.style.display = total > 0 ? 'none' : '';
   }

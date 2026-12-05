@@ -164,6 +164,7 @@ class BranchProductSync
     {
         $payload = [
             'branch_id' => $branchId,
+            'category_id' => $product->category_id ?? null,
             'code' => (string) $product->code,
             'name' => (string) $product->name,
             'description' => (string) ($product->description ?? ''),

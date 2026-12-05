@@ -40,7 +40,8 @@ class ProductCrudController extends Controller
 
     public function create(): View
     {
-        return view('pos_admin.products.create');
+        $categories = BranchContext::scope(DB::table('pos_categories'))->orderBy('name')->get();
+        return view('pos_admin.products.create', compact('categories'));
     }
 
     public function importForm(): View
@@ -399,18 +400,25 @@ class ProductCrudController extends Controller
             'price' => ['required', 'numeric', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],
             'image' => ['nullable', 'image', 'max:5120'],
+            'image_camera' => ['nullable', 'image', 'max:5120'],
+            'category_id' => ['nullable', 'integer'],
             'sync_to_website' => ['nullable', 'boolean'],
         ]);
 
+        $imageFile = $request->file('image') ?: $request->file('image_camera');
         $imageName = null;
-        if ($request->hasFile('image')) {
-            $imageName = Str::uuid() . '.' . $request->file('image')->getClientOriginalExtension();
-            $request->file('image')->move(public_path('assets/admin/img/products'), $imageName);
+        if ($imageFile) {
+            $imageName = Str::uuid() . '.' . $imageFile->getClientOriginalExtension();
+            $imageFile->move(public_path('assets/admin/img/products'), $imageName);
         }
 
         $branchId = BranchContext::activeId();
         if (! $branchId) {
             return redirect()->back()->withInput()->with('error', 'Select a branch before creating a POS product.');
+        }
+
+        if (! empty($data['category_id']) && ! BranchContext::scope(DB::table('pos_categories'))->where('id', $data['category_id'])->exists()) {
+            return back()->withInput()->with('error', 'Select a category from this branch.');
         }
 
         $code = $data['code'] ?: $this->makeUniqueCode($data['name'], $branchId);
@@ -425,6 +433,7 @@ class ProductCrudController extends Controller
 
         $productId = DB::table('pos_products')->insertGetId([
             'branch_id' => $branchId,
+            'category_id' => $data['category_id'] ?? null,
             'code' => $code,
             'name' => $data['name'],
             'description' => $data['description'] ?? '',
@@ -459,7 +468,8 @@ class ProductCrudController extends Controller
         abort_unless($product, 404);
         $returnQuery = $this->productIndexQuery(request());
 
-        return view('pos_admin.products.edit', compact('product', 'returnQuery'));
+        $categories = BranchContext::scope(DB::table('pos_categories'))->orderBy('name')->get();
+        return view('pos_admin.products.edit', compact('product', 'returnQuery', 'categories'));
     }
 
     public function update(Request $request, int $id): RedirectResponse
@@ -476,13 +486,19 @@ class ProductCrudController extends Controller
             'price' => ['required', 'numeric', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],
             'image' => ['nullable', 'image', 'max:5120'],
+            'image_camera' => ['nullable', 'image', 'max:5120'],
+            'category_id' => ['nullable', 'integer'],
             'sync_to_website' => ['nullable', 'boolean'],
         ]);
 
+        if (! empty($data['category_id']) && ! BranchContext::scope(DB::table('pos_categories'))->where('id', $data['category_id'])->exists()) {
+            return back()->withInput()->with('error', 'Select a category from this branch.');
+        }
+        $imageFile = $request->file('image') ?: $request->file('image_camera');
         $imageName = $product->image ?? null;
-        if ($request->hasFile('image')) {
-            $imageName = Str::uuid() . '.' . $request->file('image')->getClientOriginalExtension();
-            $request->file('image')->move(public_path('assets/admin/img/products'), $imageName);
+        if ($imageFile) {
+            $imageName = Str::uuid() . '.' . $imageFile->getClientOriginalExtension();
+            $imageFile->move(public_path('assets/admin/img/products'), $imageName);
         }
 
         $existingCode = DB::table('pos_products')
@@ -496,6 +512,7 @@ class ProductCrudController extends Controller
         }
 
         BranchContext::scope(DB::table('pos_products'))->where('id', $id)->update([
+            'category_id' => $data['category_id'] ?? null,
             'code' => $data['code'],
             'name' => $data['name'],
             'description' => $data['description'] ?? '',
@@ -507,7 +524,7 @@ class ProductCrudController extends Controller
         ]);
 
         if ($request->has('sync_to_website')) {
-            $this->syncPosProductToWebsite($id, $request->hasFile('image'));
+            $this->syncPosProductToWebsite($id, $request->hasFile('image') || $request->hasFile('image_camera'));
         }
 
         $updatedProduct = DB::table('pos_products')->where('id', $id)->first();

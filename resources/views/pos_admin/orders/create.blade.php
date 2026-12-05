@@ -606,6 +606,13 @@
             <option>Mobile Money</option>
           </select>
           <input type="hidden" name="paystack_reference" id="paystack_reference">
+          <div id="cash_received_group" class="form-group mt-3">
+            <label class="mb-2">Cash Received</label>
+            <input class="form-control" type="number" min="0" step="0.01" name="amount_received" id="amount_received" value="{{ old('amount_received') }}" inputmode="decimal" placeholder="0.00">
+            <div class="form-hint">Enter the amount handed to the cashier. Change is calculated below.</div>
+            @error('amount_received')<div class="text-danger small">{{ $message }}</div>@enderror
+            <div class="mt-2 fw-bold">Change Due: <span id="change_due_text">0.00</span></div>
+          </div>
           <div class="form-hint">Mobile Money uses Paystack before the receipt opens.</div>
         </div>
 
@@ -646,6 +653,9 @@
   const tbody = document.getElementById('product_tbody');
   const addBtn = document.getElementById('btn-add-row');
   const paymentMethod = document.getElementById('payment_method');
+  const cashGroup = document.getElementById('cash_received_group');
+  const amountReceivedInput = document.getElementById('amount_received');
+  const changeDueText = document.getElementById('change_due_text');
   const orderForm = document.getElementById('order-form');
   const paystackRefInput = document.getElementById('paystack_reference');
   const grandTotalInput = document.getElementById('grand_total');
@@ -658,6 +668,14 @@
   const focusBarcodeButton = document.getElementById('focus_barcode_scan');
   let receiptWindow = null;
   let rowIndex = 1;
+  function refreshCash() {
+    const isCash = paymentMethod.value === 'Cash';
+    cashGroup.hidden = !isCash;
+    amountReceivedInput.required = isCash;
+    const change = Math.max(0, Number(amountReceivedInput.value || 0) - Number(grandTotalInput.value || 0));
+    changeDueText.textContent = change.toFixed(2);
+  }
+  paymentMethod.addEventListener('change', refreshCash);
 
   function selectedOption(row) {
     const select = row.querySelector('.item-product');
@@ -715,6 +733,7 @@
     });
 
     grandTotalInput.value = total.toFixed(2);
+    refreshCash();
     subtotalText.textContent = total.toFixed(2);
     totalText.textContent = total.toFixed(2);
     itemsCountText.textContent = items;
@@ -930,6 +949,7 @@
 
   bindRow(tbody.querySelector('[data-order-row]'));
   recalcGrandTotal();
+  refreshCash();
   barcodeInput?.focus();
 
   orderForm.addEventListener('submit', function (e) {

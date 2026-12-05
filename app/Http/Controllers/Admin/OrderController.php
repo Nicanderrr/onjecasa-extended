@@ -30,6 +30,7 @@ class OrderController extends Controller
             'customer_name' => ['required', 'string', 'max:255'],
             'customer_phone' => ['nullable', 'string', 'max:30'],
             'payment_method' => ['required', 'in:Cash,Mobile Money'],
+            'amount_received' => ['nullable', 'numeric', 'min:0'],
             'paystack_reference' => ['nullable', 'string', 'max:255'],
             'items' => ['required', 'array'],
             'items.*.product_id' => ['nullable', 'integer'],
@@ -121,6 +122,14 @@ class OrderController extends Controller
                 }
             }
 
+            $amountReceived = $base['payment_method'] === 'Cash'
+                ? round((float) ($base['amount_received'] ?? 0), 2)
+                : round($grandTotal, 2);
+            if ($base['payment_method'] === 'Cash' && $amountReceived < round($grandTotal, 2)) {
+                throw ValidationException::withMessages(['amount_received' => 'Cash received must be at least the order total.']);
+            }
+            $changeDue = round(max(0, $amountReceived - $grandTotal), 2);
+
             $orderId = DB::table('pos_orders')->insertGetId([
                 'branch_id' => $branchId,
                 'code' => 'ORD-' . now()->format('YmdHis') . '-' . random_int(100, 999),
@@ -161,6 +170,8 @@ class OrderController extends Controller
                 'order_id' => $orderId,
                 'method' => $base['payment_method'],
                 'amount' => $grandTotal,
+                'amount_received' => $amountReceived,
+                'change_due' => $changeDue,
                 'paystack_reference' => $base['payment_method'] === 'Mobile Money' ? ($base['paystack_reference'] ?? null) : null,
                 'created_at' => now(),
                 'updated_at' => now(),

@@ -98,6 +98,10 @@
           <div class="row"><span>Subtotal</span><span>{{ number_format($order->grand_total, 2) }}</span></div>
           <div class="row"><span>Tax</span><span>0.00</span></div>
           <div class="row total"><span>Total</span><span>{{ number_format($order->grand_total, 2) }}</span></div>
+          @if(($payment->method ?? '') === 'Cash')
+            <div class="row"><span>Cash received</span><span>{{ number_format((float) ($payment->amount_received ?? $payment->amount ?? 0), 2) }}</span></div>
+            <div class="row"><span>Change due</span><span>{{ number_format((float) ($payment->change_due ?? 0), 2) }}</span></div>
+          @endif
         </div>
       </div>
     </div>

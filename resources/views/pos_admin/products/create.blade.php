@@ -102,6 +102,8 @@
     display: none;
   }
 
+  #posProductCamera { display: none; }
+
   .pos-sync-panel {
     display: flex;
     align-items: flex-start;
@@ -190,6 +192,18 @@
           <div class="form-group mb-0">
             <label>Product Name</label>
             <input type="text" name="name" value="{{ old('name') }}" class="form-control" placeholder="e.g. Smirnoff Vodka" required>
+          </div>
+        </section>
+
+        <section class="pos-product-panel">
+          <div class="pos-panel-heading"><div><strong>Category</strong><span>Organize this product in the POS catalog.</span></div><span class="pos-panel-icon"><i class="fas fa-folder"></i></span></div>
+          <div class="form-group mb-0">
+            <label for="posProductCategory">Product Category</label>
+            <select id="posProductCategory" name="category_id" class="form-control">
+              <option value="">No category</option>
+              @foreach($categories as $category)<option value="{{ $category->id }}" @selected((string) old('category_id') === (string) $category->id)>{{ $category->name }}</option>@endforeach
+            </select>
+            <div class="form-hint">Create categories from POS Admin → Categories.</div>
           </div>
         </section>
 
@@ -287,6 +301,8 @@
               <i class="fas fa-upload"></i> Choose Image
             </label>
             <input id="posProductImage" type="file" name="image" accept="image/*">
+            <label for="posProductCamera" class="btn btn-outline-secondary btn-sm mb-2"><i class="fas fa-camera"></i> Take Photo</label>
+            <input id="posProductCamera" type="file" name="image_camera" accept="image/*" capture="environment">
             <div id="posImageFileName" class="form-hint">No image selected yet. Maximum image size: 5 MB.</div>
           </div>
         </div>
@@ -314,7 +330,7 @@
 
 @push('scripts')
 <script>
-  document.getElementById('posProductImage')?.addEventListener('change', function(event) {
+  document.querySelectorAll('#posProductImage, #posProductCamera').forEach(function(input) { input.addEventListener('change', function(event) {
     var file = event.target.files && event.target.files[0] ? event.target.files[0] : null;
     var preview = document.getElementById('posImagePreview');
     var fileName = document.getElementById('posImageFileName');
@@ -331,7 +347,7 @@
       preview.src = loadEvent.target.result;
     };
     reader.readAsDataURL(file);
-  });
+  }); });
 </script>
 @endpush
 

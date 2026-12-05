@@ -11,6 +11,10 @@
     <p><b>Customer:</b> {{ $order->customer_name }}</p>
     <p><b>Total:</b> {{ number_format($order->grand_total,2) }}</p>
     <p><b>Method:</b> {{ $payment->method ?? 'N/A' }}</p>
+    @if(($payment->method ?? '') === 'Cash')
+      <p><b>Cash Received:</b> {{ number_format((float) ($payment->amount_received ?? $payment->amount ?? 0), 2) }}</p>
+      <p><b>Change Due:</b> {{ number_format((float) ($payment->change_due ?? 0), 2) }}</p>
+    @endif
     <hr>
     <table class="table table-sm">
       <thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Extras</th><th>Total</th></tr></thead>

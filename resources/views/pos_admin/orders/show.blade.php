@@ -6,6 +6,10 @@
     <p><b>Customer:</b> {{ $order->customer_name }}</p>
     <p><b>Total:</b> {{ number_format($order->grand_total,2) }}</p>
     <p><b>Payment Method:</b> {{ $payment->method ?? 'N/A' }}</p>
+    @if(($payment->method ?? '') === 'Cash')
+      <p><b>Cash Received:</b> {{ number_format((float) ($payment->amount_received ?? $payment->amount ?? 0), 2) }}</p>
+      <p><b>Change Due:</b> {{ number_format((float) ($payment->change_due ?? 0), 2) }}</p>
+    @endif
     @if(($payment->method ?? '') === 'Mobile Money' && !empty($payment->paystack_reference))
       <p><span class="badge badge-success">Paystack payment successful</span></p>
       <p><b>Reference:</b> {{ $payment->paystack_reference }}</p>

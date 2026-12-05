@@ -54,6 +54,8 @@ class OfflinePosSync
             'payment' => [
                 'method' => (string) ($payment->method ?? 'Cash'),
                 'amount' => (float) ($payment->amount ?? $order->grand_total),
+                'amount_received' => (float) ($payment->amount_received ?? $payment->amount ?? $order->grand_total),
+                'change_due' => (float) ($payment->change_due ?? 0),
                 'paystack_reference' => $payment->paystack_reference ?? null,
                 'created_at' => self::dateString($payment->created_at ?? $order->created_at),
             ],
@@ -138,6 +140,8 @@ class OfflinePosSync
                 'order_id' => $orderId,
                 'method' => $payment['method'] ?? 'Cash',
                 'amount' => (float) ($payment['amount'] ?? $payload['grand_total']),
+                'amount_received' => (float) ($payment['amount_received'] ?? $payment['amount'] ?? $payload['grand_total']),
+                'change_due' => (float) ($payment['change_due'] ?? 0),
                 'paystack_reference' => $payment['paystack_reference'] ?? null,
                 'created_at' => self::parseDate($payment['created_at'] ?? null) ?: $createdAt,
                 'updated_at' => $updatedAt,

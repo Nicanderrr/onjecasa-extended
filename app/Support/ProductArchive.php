@@ -56,8 +56,12 @@ class ProductArchive
                 $row = [
                     'code' => $product->code, 'name' => $product->name, 'description' => $product->description,
                     'price' => $product->price, 'cost_price' => $product->cost_price ?? 0, 'stock' => $product->stock,
-                    'image' => $add($product->image, true), 'website' => null,
+                    'image' => $add($product->image, true), 'category' => null, 'website' => null,
                 ];
+                if ($product->category_id) {
+                    $category = DB::table('pos_categories')->where('branch_id', $branch)->where('id', $product->category_id)->first(['code', 'name']);
+                    if ($category) { $row['category'] = ['code' => $category->code, 'name' => $category->name]; }
+                }
                 if ($web) {
                     $row['website'] = [
                         'category' => $web->description, 'contents' => $web->contents,
@@ -115,6 +119,8 @@ class ProductArchive
                 'products.*.name' => 'required|string|max:255', 'products.*.description' => 'nullable|string|max:60000',
                 'products.*.price' => 'required|numeric|min:0|max:99999999.99', 'products.*.cost_price' => 'required|numeric|min:0|max:99999999.99',
                 'products.*.stock' => 'required|integer|min:0|max:2147483647', 'products.*.image' => 'nullable|string',
+                'products.*.category' => 'nullable|array', 'products.*.category.code' => 'required_with:products.*.category|string|max:255',
+                'products.*.category.name' => 'required_with:products.*.category|string|max:255',
                 'products.*.website' => 'nullable|array', 'products.*.website.category' => 'nullable|string|max:255',
                 'products.*.website.contents' => 'nullable|string|max:60000',
                 'products.*.website.sizes' => 'present_with:products.*.website|array|max:100',
@@ -170,6 +176,14 @@ class ProductArchive
                     $existing = DB::table('pos_products')->where('branch_id', $branch)->where('code', $row['code'])->lockForUpdate()->first();
                     $payload = collect($row)->only(['code', 'name', 'description', 'price', 'cost_price'])->all();
                     $payload['branch_id'] = $branch;
+                    if (!empty($row['category'])) {
+                        $category = DB::table('pos_categories')->where('branch_id', $branch)->where(function ($query) use ($row) {
+                            $query->where('code', $row['category']['code'])->orWhere('name', $row['category']['name']);
+                        })->first();
+                        $payload['category_id'] = $category?->id;
+                    } else {
+                        $payload['category_id'] = null;
+                    }
                     $payload['stock'] = $existing && !$replaceStock ? $existing->stock : $row['stock'];
                     $payload['updated_at'] = now();
                     if (!empty($row['image'])) { $payload['image'] = $save($row['image'], true); }
