@@ -6,6 +6,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use App\Services\ZecktaSmsService;
 
 class OfflinePosSync
 {
@@ -45,6 +46,7 @@ class OfflinePosSync
             'code' => (string) $order->code,
             'branch_code' => $branch->code ?? null,
             'customer_name' => (string) $order->customer_name,
+            'customer_phone' => $order->customer_phone ?? null,
             'cashier_email' => $cashier->email ?? null,
             'cashier_username' => $cashier->username ?? null,
             'grand_total' => (float) $order->grand_total,
@@ -71,8 +73,10 @@ class OfflinePosSync
             }
         }
 
-        if (DB::table('pos_orders')->where('source_uuid', $payload['source_uuid'])->exists()) {
-            return ['status' => 'duplicate', 'source_uuid' => $payload['source_uuid']];
+        $duplicate = DB::table('pos_orders')->where('source_uuid', $payload['source_uuid'])->first();
+        if ($duplicate) {
+            $smsSent = self::sendReceiptSms($duplicate);
+            return ['status' => 'duplicate', 'source_uuid' => $payload['source_uuid'], 'sms_sent' => $smsSent];
         }
 
         $branchId = self::resolveBranchId($payload['branch_code'] ?? null);
@@ -107,6 +111,8 @@ class OfflinePosSync
                 'source_uuid' => $payload['source_uuid'],
                 'source_system' => $payload['source_system'] ?? null,
                 'customer_name' => $payload['customer_name'],
+                'customer_phone' => $payload['customer_phone'] ?? null,
+                'receipt_token' => Str::random(64),
                 'cashier_user_id' => $cashierId,
                 'grand_total' => (float) $payload['grand_total'],
                 'status' => $payload['status'] ?? 'paid',
@@ -148,7 +154,27 @@ class OfflinePosSync
             ]);
         });
 
-        return ['status' => 'imported', 'source_uuid' => $payload['source_uuid']];
+        $order = DB::table('pos_orders')->where('source_uuid', $payload['source_uuid'])->first();
+        $smsSent = self::sendReceiptSms($order);
+        return ['status' => 'imported', 'source_uuid' => $payload['source_uuid'], 'sms_sent' => $smsSent];
+    }
+
+    private static function sendReceiptSms(?object $order): bool
+    {
+        if (! $order || empty($order->customer_phone) || ! empty($order->receipt_sms_sent_at)) {
+            return false;
+        }
+
+        $sent = app(ZecktaSmsService::class)->sendReceipt(
+            (string) $order->customer_phone,
+            route('customer.receipts.show', (string) $order->receipt_token),
+            (string) $order->code,
+            number_format((float) $order->grand_total, 2, '.', '')
+        );
+        if ($sent) {
+            DB::table('pos_orders')->where('id', $order->id)->update(['receipt_sms_sent_at' => now()]);
+        }
+        return $sent;
     }
 
     private static function resolveBranchId(?string $branchCode): ?int

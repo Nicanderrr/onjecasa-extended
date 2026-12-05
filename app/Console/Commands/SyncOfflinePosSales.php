@@ -68,6 +68,17 @@ class SyncOfflinePosSales extends Command
                     ->post($endpoint, OfflinePosSync::salePayload($order));
 
                 if ($response->successful() && in_array($response->json('status'), ['imported', 'duplicate'], true)) {
+                    $smsPending = ! empty($order->customer_phone) && $response->json('sms_sent') !== true;
+                    if ($smsPending) {
+                        DB::table('pos_orders')->where('id', $order->id)->update([
+                            'sync_status' => 'failed',
+                            'sync_error' => 'Receipt SMS is still pending; it will be retried on the next sync.',
+                            'updated_at' => now(),
+                        ]);
+                        $failed++;
+                        $this->warn('Synced sale ' . $order->code . ', but receipt SMS is pending.');
+                        continue;
+                    }
                     DB::table('pos_orders')->where('id', $order->id)->update([
                         'sync_status' => 'synced',
                         'synced_at' => now(),
