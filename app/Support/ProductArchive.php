@@ -22,6 +22,38 @@ class ProductArchive
         return max(1, (int) config('product_archive.max_upload_mb', 2048)) * 1024;
     }
 
+    public static function exportCsv(int $branch): string
+    {
+        $path = tempnam(storage_path('app'), 'products-');
+        $handle = fopen($path, 'wb');
+        if ($handle === false) { throw new RuntimeException('Could not create the product CSV.'); }
+        try {
+            // UTF-8 BOM helps Excel open product names and descriptions correctly.
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ['SKU / Code', 'Name', 'Description', 'Category Code', 'Category Name', 'Cost Price', 'Price', 'Stock']);
+            DB::table('pos_products as products')
+                ->leftJoin('pos_categories as categories', function ($join) use ($branch) {
+                    $join->on('categories.id', '=', 'products.category_id')->where('categories.branch_id', '=', $branch);
+                })
+                ->where('products.branch_id', $branch)
+                ->orderBy('products.id')
+                ->select(['products.code', 'products.name', 'products.description', 'categories.code as category_code', 'categories.name as category_name', 'products.cost_price', 'products.price', 'products.stock'])
+                ->cursor()
+                ->each(function ($product) use ($handle) {
+                    fputcsv($handle, [
+                        $product->code, $product->name, $product->description, $product->category_code, $product->category_name,
+                        $product->cost_price ?? 0, $product->price, $product->stock,
+                    ]);
+                });
+            fclose($handle);
+            return $path;
+        } catch (\Throwable $e) {
+            fclose($handle);
+            @unlink($path);
+            throw $e;
+        }
+    }
+
     public static function export(int $branch): string
     {
         $path = tempnam(storage_path('app'), 'catalog-');

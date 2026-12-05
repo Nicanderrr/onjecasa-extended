@@ -155,4 +155,17 @@ class ProductArchiveTest extends TestCase
         $this->post(route('pos.admin.products.backup.import'), ['archive' => $file])->assertSessionHasErrors('archive');
         $this->assertDatabaseCount('pos_products', 1);
     }
+
+    public function test_csv_export_contains_catalog_data_without_images(): void
+    {
+        $branch = $this->branch('CSV');
+        $category = DB::table('pos_categories')->insertGetId(['branch_id' => $branch->id, 'code' => 'PAN', 'name' => 'Pantry', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('pos_products')->insert(['branch_id' => $branch->id, 'category_id' => $category, 'code' => 'CSV-1', 'name' => 'Rice', 'description' => 'Long grain', 'cost_price' => 8, 'price' => 10, 'stock' => 4, 'image' => 'private.jpg', 'created_at' => now(), 'updated_at' => now()]);
+        $path = ProductArchive::exportCsv($branch->id); $this->files[] = $path;
+        $csv = file_get_contents($path);
+        $rows = array_map('str_getcsv', preg_split('/\r\n|\r|\n/', preg_replace('/^\xEF\xBB\xBF/', '', $csv)));
+        $this->assertSame(['SKU / Code', 'Name', 'Description', 'Category Code', 'Category Name', 'Cost Price', 'Price', 'Stock'], $rows[0]);
+        $this->assertSame(['CSV-1', 'Rice', 'Long grain', 'PAN', 'Pantry', '8', '10', '4'], $rows[1]);
+        $this->assertStringNotContainsString('private.jpg', $csv);
+    }
 }

@@ -22,6 +22,18 @@ class ProductArchiveController extends Controller
         }
     }
 
+    public function exportCsv()
+    {
+        $branch = BranchContext::activeId();
+        if (!$branch) { return back()->with('error', 'Select one branch before exporting its products.'); }
+        try {
+            $path = ProductArchive::exportCsv($branch);
+            return response()->download($path, 'onjecasa-products-'.date('Y-m-d-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8'])->deleteFileAfterSend(true);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
     public function import(Request $request)
     {
         $request->validate(['archive' => 'required|file|mimes:zip|max:'.ProductArchive::maxUploadKilobytes(), 'replace_stock' => 'nullable|boolean']);

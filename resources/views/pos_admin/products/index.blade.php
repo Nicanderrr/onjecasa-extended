@@ -6,6 +6,7 @@
 @section('page-description', 'Track stock levels, pricing, and catalog updates from one compact view.')
 @section('page-actions')
   <a href="{{ route('pos.admin.products.backup.export') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-download"></i> Export Products + Images</a>
+  <a href="{{ route('pos.admin.products.export.csv') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-filetype-csv"></i> Export CSV / Excel</a>
   <a href="{{ route('pos.admin.products.sheet') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-table"></i> Bulk Edit</a>
   <a href="{{ route('pos.admin.products.import') }}" class="btn btn-outline-primary btn-sm">
     <i class="bi bi-upload"></i> Import Products

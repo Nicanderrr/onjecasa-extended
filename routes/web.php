@@ -217,6 +217,7 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('products', PosProductCrudController::class)->except(['show']);
         Route::get('products-import', [PosProductCrudController::class, 'importForm'])->name('products.import');
         Route::get('products-backup', [\App\Http\Controllers\Admin\ProductArchiveController::class, 'export'])->name('products.backup.export');
+        Route::get('products-export.csv', [\App\Http\Controllers\Admin\ProductArchiveController::class, 'exportCsv'])->name('products.export.csv');
         Route::post('products-backup', [\App\Http\Controllers\Admin\ProductArchiveController::class, 'import'])->name('products.backup.import');
         Route::get('products-import/template', [PosProductCrudController::class, 'downloadImportTemplate'])->name('products.import.template');
         Route::post('products-import', [PosProductCrudController::class, 'import'])->name('products.import.store');
