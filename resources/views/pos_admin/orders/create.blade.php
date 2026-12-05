@@ -531,7 +531,7 @@
 
             <div class="pos-field pos-qty-field">
               <label>Qty</label>
-              <input type="number" min="1" name="items[0][qty]" class="form-control item-qty" placeholder="1" required>
+              <input type="number" min="1" name="items[0][qty]" class="form-control item-qty" value="1" required>
             </div>
 
             <div class="pos-field pos-extras-field">
@@ -676,6 +676,7 @@
     changeDueText.textContent = change.toFixed(2);
   }
   paymentMethod.addEventListener('change', refreshCash);
+  amountReceivedInput.addEventListener('input', refreshCash);
 
   function selectedOption(row) {
     const select = row.querySelector('.item-product');
@@ -794,7 +795,7 @@
     row.querySelector('.btn-row-remove').addEventListener('click', () => {
       if (tbody.querySelectorAll('[data-order-row]').length === 1) {
         row.querySelector('.item-product').selectedIndex = 0;
-        row.querySelector('.item-qty').value = '';
+      row.querySelector('.item-qty').value = 1;
         row.querySelector('.item-total').value = '';
         row.querySelector('.item-extras-toggle').checked = false;
         row.classList.remove('extras-enabled');
@@ -823,7 +824,7 @@
     clone.querySelector('.item-product').selectedIndex = 0;
     clone.querySelector('.item-price').value = '';
     clone.querySelector('.item-qty').name = `items[${rowIndex}][qty]`;
-    clone.querySelector('.item-qty').value = '';
+    clone.querySelector('.item-qty').value = 1;
     clone.querySelector('.item-extras-toggle').checked = false;
     clone.classList.remove('extras-enabled');
     clone.querySelectorAll('.item-extra').forEach((input) => {

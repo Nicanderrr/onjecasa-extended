@@ -520,7 +520,7 @@
 
               <div class="cashier-field cashier-qty-field">
                 <label>Qty</label>
-                <input type="number" min="1" name="items[0][qty]" class="form-control sale-qty" placeholder="1" required>
+                <input type="number" min="1" name="items[0][qty]" class="form-control sale-qty" value="1" required>
               </div>
 
               <div class="cashier-field cashier-extras-field">
@@ -782,7 +782,7 @@ document.addEventListener('DOMContentLoaded', function () {
     row.querySelector('.remove-sale-row').addEventListener('click', function () {
       if (rows.querySelectorAll('[data-sale-row]').length === 1) {
         row.querySelector('.sale-product').selectedIndex = 0;
-        row.querySelector('.sale-qty').value = '';
+        row.querySelector('.sale-qty').value = 1;
         row.querySelector('.sale-price').value = '';
         row.querySelector('.sale-total').value = '';
         row.querySelector('.sale-extras-toggle').checked = false;
@@ -814,7 +814,7 @@ document.addEventListener('DOMContentLoaded', function () {
     clone.querySelector('.sale-product').name = `items[${rowIndex}][product_id]`;
     clone.querySelector('.sale-price').value = '';
     clone.querySelector('.sale-qty').name = `items[${rowIndex}][qty]`;
-    clone.querySelector('.sale-qty').value = '';
+    clone.querySelector('.sale-qty').value = 1;
     clone.querySelector('.sale-extras-toggle').checked = false;
     clone.classList.remove('extras-enabled');
     clone.querySelectorAll('.sale-extra').forEach(function (input) {
