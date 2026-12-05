@@ -163,6 +163,37 @@
         </form>
       </div>
     </div>
+
+    <div class="col-12">
+      <div class="panel border-danger">
+        <div class="panel-header">
+          <div>
+            <h2 class="h5 mb-1 section-title text-danger"><i class="bi bi-trash3"></i><span>Clear Test Sales</span></h2>
+            <p class="text-muted mb-0">This removes sales records while keeping products, stock settings, users, and categories. POS stock is restored from the quantities sold.</p>
+          </div>
+        </div>
+        @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
+        <form method="POST" action="{{ route('superadmin.maintenance.clear-sales') }}" class="row g-3 align-items-end" onsubmit="return confirm('This permanently deletes the selected sales records. Continue only if this is your test data.');">
+          @csrf
+          <div class="col-12 col-lg-4">
+            <label class="form-label" for="sales_scope">What should be cleared?</label>
+            <select class="form-select" id="sales_scope" name="scope" required>
+              <option value="pos" @selected(old('scope') === 'pos')>POS sales only</option>
+              <option value="website" @selected(old('scope') === 'website')>Website sales only</option>
+              <option value="both" @selected(old('scope', 'both') === 'both')>POS and website sales</option>
+            </select>
+          </div>
+          <div class="col-12 col-lg-5">
+            <label class="form-label" for="sales_confirmation">Type the confirmation phrase</label>
+            <input class="form-control" id="sales_confirmation" name="confirmation" value="{{ old('confirmation') }}" placeholder="CLEAR BOTH SALES" required>
+            <small class="text-muted">Use CLEAR POS SALES, CLEAR WEBSITE SALES, or CLEAR BOTH SALES.</small>
+          </div>
+          <div class="col-12 col-lg-3">
+            <button class="btn btn-danger w-100" type="submit"><i class="bi bi-trash3 me-1"></i> Clear Selected Sales</button>
+          </div>
+        </form>
+      </div>
+    </div>
   </section>
 </div>
 @endsection

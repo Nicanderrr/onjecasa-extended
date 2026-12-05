@@ -208,6 +208,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/maintenance', [SuperAdminController::class, 'maintenance'])->name('maintenance');
         Route::post('/maintenance/clear-cache', [SuperAdminController::class, 'clearCache'])->name('maintenance.clear-cache');
         Route::post('/maintenance/toggle', [SuperAdminController::class, 'toggleMaintenance'])->name('maintenance.toggle');
+        Route::post('/maintenance/clear-sales', [SuperAdminController::class, 'clearSales'])->name('maintenance.clear-sales');
     });
 
     Route::middleware('role:admin')->prefix('pos-admin')->name('pos.admin.')->group(function () {

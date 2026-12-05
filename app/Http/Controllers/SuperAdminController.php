@@ -476,6 +476,47 @@ class SuperAdminController extends Controller
         return back()->with('success', 'Maintenance flag updated.');
     }
 
+    public function clearSales(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'scope' => ['required', Rule::in(['pos', 'website', 'both'])],
+            'confirmation' => ['required', 'string'],
+        ]);
+        $expected = match ($data['scope']) {
+            'pos' => 'CLEAR POS SALES',
+            'website' => 'CLEAR WEBSITE SALES',
+            'both' => 'CLEAR BOTH SALES',
+        };
+        if ($data['confirmation'] !== $expected) {
+            return back()->withInput()->with('error', "Type {$expected} exactly to confirm this reset.");
+        }
+
+        $counts = ['pos' => 0, 'website' => 0];
+        DB::transaction(function () use ($data, &$counts) {
+            if (in_array($data['scope'], ['pos', 'both'], true)) {
+                $orderIds = DB::table('pos_orders')->pluck('id');
+                if ($orderIds->isNotEmpty()) {
+                    DB::table('pos_order_items')->select('product_id')->selectRaw('SUM(qty) as quantity')->whereIn('order_id', $orderIds)->groupBy('product_id')->get()->each(function ($item) {
+                        DB::table('pos_products')->where('id', $item->product_id)->increment('stock', (int) $item->quantity);
+                    });
+                    DB::table('pos_orders')->whereIn('id', $orderIds)->delete();
+                    $counts['pos'] = $orderIds->count();
+                }
+            }
+            if (in_array($data['scope'], ['website', 'both'], true)) {
+                $orderIds = DB::table('orders')->pluck('id');
+                if ($orderIds->isNotEmpty()) {
+                    DB::table('order_products')->whereIn('order_id', $orderIds)->delete();
+                    DB::table('orders')->whereIn('id', $orderIds)->delete();
+                    $counts['website'] = $orderIds->count();
+                }
+            }
+        });
+
+        $this->audit($request, 'cleared_sales_records', null, ['scope' => $data['scope'], 'counts' => $counts]);
+        return back()->with('success', "Reset complete. POS sales cleared: {$counts['pos']}; website orders cleared: {$counts['website']}.");
+    }
+
     private function quickLinks(): array
     {
         return [
