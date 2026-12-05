@@ -380,6 +380,16 @@
       <h3 class="mb-0">Website product details</h3>
     </div>
     <div class="card-body">
+      @if($errors->any())
+        <div class="alert alert-danger" role="alert">
+          <strong>Product was not saved.</strong>
+          <ul class="mb-0 mt-2">
+            @foreach($errors->all() as $error)
+              <li>{{ $error }}</li>
+            @endforeach
+          </ul>
+        </div>
+      @endif
       <form method="POST" action="{{ route('store-product') }}" enctype="multipart/form-data" class="compact-form">
         @csrf
 
